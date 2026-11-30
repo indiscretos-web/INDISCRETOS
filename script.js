@@ -4,6 +4,9 @@
 
   const $ = s => document.querySelector(s);
   const STORAGE_KEY = "indiscretos_v2_data";
+  const COLORES_PUBLICACION = new Set(["violeta","azul","verde","rosa","naranja"]);
+  const imagenesPublicacionesCache = new Map();
+  let observadorImagenes = null;
   const SUPABASE_URL = "https://akrwawkfazuopkxxitzs.supabase.co";
   const SUPABASE_KEY = "sb_publishable_q3E2D87zvkwBiLVygIwdtA_RpK3q1Fd";
 
@@ -11,7 +14,8 @@
   let usuario = null;
   let conexionEnCurso = null;
   let datos = { grupoId: null, posts: [], reportes: [] };
-  let fotoSeleccionada = "";
+  let fotosSeleccionadas = [];
+  let indicePreviewFoto = 0;
   let toastTimer;
   const comentariosAbiertos = new Set();
   let idsPublicacionesConocidas = null;
@@ -31,19 +35,6 @@
     { id:"secundaria-38", nombre:"Escuela Secundaria N.º 38", direccion:"C. 9 3151", mapa:"C. 9 3151, Buenos Aires, Argentina" }
   ];
 
-  const logros = [
-    { id:"feed", icono:"👀", titulo:"Nuevo en el chisme", descripcion:"Entrá al Feed de Indiscretos.", premio:"Insignia Nuevo en el chisme" },
-    { id:"primera", icono:"🥈", titulo:"Indiscreto aprendiz", descripcion:"Compartí tu primera publicación.", premio:"Insignia Primer Paso" },
-    { id:"comentario", icono:"💬", titulo:"Indiscreto recluta", descripcion:"Dejá tu primer comentario.", premio:"Insignia Recluta" },
-    { id:"tres", icono:"🏆", titulo:"ÉLITE", descripcion:"Publicá 3 mensajes.", premio:"Título ÉLITE" },
-    { id:"cincoLikes", icono:"✨", titulo:"INDISCRETO PREMIUM", descripcion:"Conseguí 5 likes en una publicación.", premio:"Título Premium rojo" },
-    { id:"cincoComentarios", icono:"🩵", titulo:"INDISCRETO CLASE C", descripcion:"Escribí 5 comentarios.", premio:"Título celeste" },
-    { id:"cincoPosts", icono:"💚", titulo:"INDISCRETO CLASE B", descripcion:"Llegá a 5 publicaciones.", premio:"Título verde claro" },
-    { id:"diezLikes", icono:"🟠", titulo:"INDISCRETO CLASE A", descripcion:"Conseguí 10 likes entre tus publicaciones.", premio:"Título naranja" },
-    { id:"diezPosts", icono:"💜", titulo:"INDISCRETO ABSOLUTE", descripcion:"Llegá a 10 publicaciones.", premio:"Título lila" },
-    { id:"trueno", icono:"⚡", titulo:"PODER DEL TRUENO", descripcion:"Llegá a 10 publicaciones y 20 likes en total.", premio:"Tema azul y celeste exclusivo, publicaciones eléctricas y sonido de trueno para todos" }
-  ];
-
   function sonido(tipo = "click") {
     try {
       const Ctx = window.AudioContext || window.webkitAudioContext;
@@ -51,6 +42,7 @@
       const ctx = new Ctx();
       const notas = {
         click:[[520,.055,"square"]],
+        nav:[[659,.055,"square"],[880,.06,"square"],[1175,.08,"triangle"],[784,.07,"square"]],
         publicar:[[440,.08,"triangle"],[660,.09,"triangle"],[880,.12,"triangle"]],
         like:[[660,.06,"sine"],[880,.09,"sine"]],
         grupo:[[392,.08,"square"],[587,.08,"square"],[784,.13,"square"]],
@@ -99,6 +91,56 @@
   function normalizar(texto) {
     return String(texto || "").normalize("NFD")
       .replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  }
+
+  function normalizarFotos(valor) {
+    if (!valor) return [];
+    if (Array.isArray(valor)) return valor.filter(foto=>typeof foto==="string"&&foto.length);
+    const texto=String(valor);
+    if (texto.startsWith("[")) {
+      try { const lista=JSON.parse(texto); if(Array.isArray(lista)) return lista.filter(foto=>typeof foto==="string"&&foto.length); } catch (_) {}
+    }
+    return [texto]; // Compatibilidad con publicaciones antiguas con una foto.
+  }
+
+  function agregarDeslizamiento(elemento,alMover) {
+    let inicioX=null;
+    elemento.addEventListener("pointerdown",ev=>{inicioX=ev.clientX;},{passive:true});
+    elemento.addEventListener("pointerup",ev=>{
+      if(inicioX===null)return;
+      const diferencia=ev.clientX-inicioX; inicioX=null;
+      if(Math.abs(diferencia)>=45)alMover(diferencia<0?1:-1);
+    },{passive:true});
+    elemento.addEventListener("pointercancel",()=>{inicioX=null;},{passive:true});
+  }
+
+  async function comprimirImagen(archivo) {
+    let bitmap;
+    try {
+      bitmap=await createImageBitmap(archivo);
+      const escala=Math.min(1,1440/Math.max(bitmap.width,bitmap.height));
+      const canvas=document.createElement("canvas");
+      canvas.width=Math.max(1,Math.round(bitmap.width*escala));
+      canvas.height=Math.max(1,Math.round(bitmap.height*escala));
+      const contexto=canvas.getContext("2d");
+      if(!contexto)throw new Error("No se pudo preparar la foto.");
+      contexto.drawImage(bitmap,0,0,canvas.width,canvas.height);
+      const convertir=(tipo,calidad)=>new Promise(resolve=>canvas.toBlob(resolve,tipo,calidad));
+      let blob=await convertir("image/webp",0.80);
+      if(!blob||blob.type!=="image/webp")blob=await convertir("image/jpeg",0.80);
+      if(!blob)throw new Error("El navegador no pudo comprimir esta foto.");
+      for(const calidad of [0.72,0.64,0.56]){
+        if(blob.size<=480*1024)break;
+        const reducido=await convertir(blob.type||"image/jpeg",calidad);
+        if(reducido)blob=reducido;
+      }
+      return await new Promise((resolve,reject)=>{
+        const lector=new FileReader();
+        lector.onload=()=>resolve({src:String(lector.result||""),size:archivo.size});
+        lector.onerror=()=>reject(new Error("No se pudo leer la foto comprimida."));
+        lector.readAsDataURL(blob);
+      });
+    } finally {if(bitmap&&bitmap.close)bitmap.close();}
   }
 
   function escuelaPorId(id) {
@@ -198,24 +240,34 @@
       await conectar();
 
       const respuesta = await db.from("posts")
-        .select("*").order("created_at",{ascending:false}).limit(200);
+        .select("id,user_id,title,content,school_id,created_at").order("created_at",{ascending:false}).limit(200);
       if (respuesta.error) throw respuesta.error;
 
       const remotos = respuesta.data || [];
       const ids = remotos.map(p=>p.id);
       let likes = [];
       let comentarios = [];
+      let idsConFoto = new Set();
+      let fotosPrecargadas = new Map();
 
       if (ids.length) {
-        // Likes y comentarios de publicaciones se consultan en paralelo para acelerar el primer render.
-        const [lr, crInicial] = await Promise.all([
+        // Solo se buscan IDs de publicaciones con imágenes. El archivo se solicita cerca de la pantalla.
+        const [lr, crInicial, fr] = await Promise.all([
           db.from("post_likes").select("post_id,user_id").in("post_id",ids),
           db.from("post_comments")
             .select("id,post_id,user_id,content,created_at,parent_comment_id,school_id")
-            .in("post_id",ids).order("created_at",{ascending:true})
+            .in("post_id",ids).order("created_at",{ascending:true}),
+          db.from("posts").select("id").in("id",ids).not("image_url","is",null)
         ]);
         if (lr.error) throw lr.error;
         likes = lr.data || [];
+        if (fr.error) {
+          console.warn("No se pudo consultar la lista de imágenes; se usará una carga alternativa.",fr.error);
+          const respaldoFotos=await db.from("posts").select("id,image_url").in("id",ids);
+          if (!respaldoFotos.error) (respaldoFotos.data||[]).forEach(p=>{
+            if(p.image_url){idsConFoto.add(String(p.id));fotosPrecargadas.set(String(p.id),p.image_url);}
+          });
+        } else idsConFoto=new Set((fr.data||[]).map(p=>String(p.id)));
 
         let cr = crInicial;
         // Compatibilidad con instalaciones que aún no tienen respuestas anidadas.
@@ -260,34 +312,35 @@
         }
       }
 
-      datos.posts = remotos.map(p=>{
-        let contenido = {};
-        try {
-          contenido = JSON.parse(p.content || "{}");
-        } catch (_) {
-          contenido = { texto:p.content || "" };
-        }
-        const likesPost = likes.filter(l=>String(l.post_id)===String(p.id));
+      const likesPorPost=new Map();
+      likes.forEach(l=>{const id=String(l.post_id);if(!likesPorPost.has(id))likesPorPost.set(id,[]);likesPorPost.get(id).push(l);});
+      const comentariosPorPost=new Map();
+      comentarios.forEach(c=>{const id=String(c.post_id);if(!comentariosPorPost.has(id))comentariosPorPost.set(id,[]);comentariosPorPost.get(id).push(c);});
+      const likesPorComentario=new Map();
+      likesComentarios.forEach(l=>{const id=String(l.comment_id);if(!likesPorComentario.has(id))likesPorComentario.set(id,[]);likesPorComentario.get(id).push(l);});
+
+      datos.posts=remotos.map(p=>{
+        let contenido={};
+        try{contenido=JSON.parse(p.content||"{}");}catch(_){contenido={texto:p.content||""};}
+        const id=String(p.id);
+        const likesPost=likesPorPost.get(id)||[];
+        const imagenCache=imagenesPublicacionesCache.get(id);
+        const fotoPrecargada=fotosPrecargadas.get(id);
+        const fotosCargadas=Array.isArray(imagenCache)?imagenCache:(fotoPrecargada?normalizarFotos(fotoPrecargada):[]);
+        const tieneFoto=Array.isArray(imagenCache)?imagenCache.length>0:(fotoPrecargada?normalizarFotos(fotoPrecargada).length>0:idsConFoto.has(id));
         return {
-          id:p.id,
-          autorId:p.user_id || null,
-          autorAlias:aliasPorUsuario[p.user_id] || null,
-          grupoId:p.school_id || null,
-          tipo:p.school_id ? "grupo" : "publico",
-          titulo:p.title || contenido.titulo || "",
-          texto:contenido.texto ?? p.content ?? "",
+          id:p.id,autorId:p.user_id||null,autorAlias:aliasPorUsuario[p.user_id]||null,
+          grupoId:p.school_id||null,tipo:p.school_id?"grupo":"publico",
+          titulo:p.title||contenido.titulo||"",texto:contenido.texto??p.content??"",
           poderTrueno:Boolean(contenido.poderTrueno),
-          foto:p.image_url || "",
-          likes:likesPost.length,
-          liked:likesPost.some(l=>l.user_id===usuario.id),
-          comentarios:comentarios.filter(c=>String(c.post_id)===String(p.id)).map(c=>{
-            const likesComentario = likesComentarios.filter(l=>String(l.comment_id)===String(c.id));
-            return {
-              ...c,
-              autorAlias:aliasPorUsuario[c.user_id] || null,
-              likes:likesComentario.length,
-              liked:likesComentario.some(l=>l.user_id===usuario.id)
-            };
+          foto:fotoPrecargada||"",fotos:fotosCargadas,
+          fotosCargadas:Array.isArray(imagenCache)||Boolean(fotoPrecargada),
+          tieneFoto,
+          colorPublicacion:COLORES_PUBLICACION.has(contenido.colorPublicacion)?contenido.colorPublicacion:"violeta",
+          likes:likesPost.length,liked:likesPost.some(l=>l.user_id===usuario.id),
+          comentarios:(comentariosPorPost.get(id)||[]).map(c=>{
+            const likesComentario=likesPorComentario.get(String(c.id))||[];
+            return {...c,autorAlias:aliasPorUsuario[c.user_id]||null,likes:likesComentario.length,liked:likesComentario.some(l=>l.user_id===usuario.id)};
           }),
           creado:p.created_at
         };
@@ -308,15 +361,18 @@
     }
   }
 
-  async function publicarRemoto({titulo,texto,foto="",grupoId=null}) {
+  async function publicarRemoto({titulo,texto,fotos=[],colorPublicacion="violeta",grupoId=null}) {
     await conectar();
-    const estadoLogros = estadosLogros();
+    const color=COLORES_PUBLICACION.has(colorPublicacion)?colorPublicacion:"violeta";
+    const listaFotos=Array.isArray(fotos)?fotos.filter(foto=>typeof foto==="string"&&foto.length):[];
+    const imagenesGuardadas=listaFotos.length===1?listaFotos[0]:(listaFotos.length?JSON.stringify(listaFotos):null);
+    const estadoLogros=estadosLogros();
     const r = await db.from("posts").insert({
       user_id:usuario.id,
       author_name:"Anónimo",
       title:titulo,
-      content:JSON.stringify({texto,poderTrueno:Boolean(estadoLogros.trueno)}),
-      image_url:foto || null,
+      content:JSON.stringify({texto,poderTrueno:Boolean(estadoLogros.trueno),colorPublicacion:color}),
+      image_url:imagenesGuardadas,
       school_id:grupoId || null
     });
     if (r.error) throw r.error;
@@ -419,7 +475,6 @@
     $("#sidebar")?.classList.remove("open");
     if (vista==="colegios") dibujarEscuelas();
     if (vista==="inicio") localStorage.setItem("indiscretos_feed_visitado","1");
-    if (vista==="logros") dibujarLogros();
     if (vista==="mensajes") {
       iniciarMensajesPrivados().then(() => refrescarBandejaCompleta());
     }
@@ -428,7 +483,7 @@
   document.querySelectorAll("[data-view]").forEach(b=>{
     b.addEventListener("click",ev=>{
       ev.preventDefault();
-      sonido("click");
+      sonido("nav");
       cambiarVista(b.dataset.view);
     });
   });
@@ -568,38 +623,35 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     $("#postForm").insertBefore(tituloInput, $("#postText"));
 }
 
-$("#postImage")?.addEventListener("change", ev => {
-    const archivo=ev.target.files[0];
-    if (!archivo) return;
-    if (!archivo.type.startsWith("image/")) {
-      sonido("error"); avisar("Elegí una imagen válida."); ev.target.value=""; return;
-    }
-    if (archivo.size>3*1024*1024) {
-      sonido("error"); avisar("La foto debe pesar menos de 3 MB."); ev.target.value=""; return;
-    }
-    const lector=new FileReader();
-    lector.onload=()=>{
-      sonido("foto");
-      fotoSeleccionada=lector.result;
-      $("#previewImage").src=fotoSeleccionada;
-      $("#imagePreview").classList.remove("hidden");
-    };
-    lector.onerror=()=>avisar("No se pudo leer la foto.");
-    lector.readAsDataURL(archivo);
-  });
-
-  function quitarFoto() {
-    if (fotoSeleccionada) sonido("click");
-    fotoSeleccionada="";
-    if ($("#postImage")) $("#postImage").value="";
-    $("#previewImage")?.removeAttribute("src");
-    $("#imagePreview")?.classList.add("hidden");
-  }
-
-  $("#removeImage")?.addEventListener("click",quitarFoto);
   $("#postText")?.addEventListener("input",()=>{
     $("#charCount").textContent=`${$("#postText").value.length}/1000`;
   });
+
+  function actualizarVistaPreviaFotos(){
+    const contenedor=$("#imagePreview"),imagen=$("#previewImage");if(!contenedor||!imagen)return;
+    if(!fotosSeleccionadas.length){contenedor.classList.add("hidden");imagen.removeAttribute("src");$("#uploadLabel").textContent="📷 Agregar fotos";return;}
+    indicePreviewFoto=Math.max(0,Math.min(indicePreviewFoto,fotosSeleccionadas.length-1));
+    imagen.src=fotosSeleccionadas[indicePreviewFoto].src;
+    $("#previewPosition").textContent=(indicePreviewFoto+1)+" / "+fotosSeleccionadas.length;
+    const varias=fotosSeleccionadas.length>1;$("#previewPrev").classList.toggle("hidden",!varias);$("#previewNext").classList.toggle("hidden",!varias);
+    $("#uploadLabel").textContent="📷 Agregar fotos ("+fotosSeleccionadas.length+"/5)";contenedor.classList.remove("hidden");
+  }
+  function moverFotoPrevia(direccion){if(fotosSeleccionadas.length<2)return;indicePreviewFoto=(indicePreviewFoto+direccion+fotosSeleccionadas.length)%fotosSeleccionadas.length;actualizarVistaPreviaFotos();}
+  async function cargarFotosSeleccionadas(ev){
+    const input=ev.target,archivos=Array.from(input.files||[]);input.value="";if(!archivos.length)return;
+    if(fotosSeleccionadas.length+archivos.length>5){sonido("error");avisar("Podés agregar hasta 5 fotos.");return;}
+    if(archivos.some(a=>!a.type.startsWith("image/"))){sonido("error");avisar("Elegí solamente imágenes.");return;}
+    if(archivos.some(a=>a.size>3*1024*1024)){sonido("error");avisar("Cada foto debe pesar menos de 3 MB antes de comprimirla.");return;}
+    try{const nuevas=[];for(const archivo of archivos)nuevas.push(await comprimirImagen(archivo));const primero=fotosSeleccionadas.length;fotosSeleccionadas.push(...nuevas);indicePreviewFoto=primero;actualizarVistaPreviaFotos();sonido("foto");}
+    catch(error){console.error(error);sonido("error");avisar(error.message||"No se pudieron cargar las fotos.");}
+  }
+  function quitarFotoActual(){if(!fotosSeleccionadas.length)return;fotosSeleccionadas.splice(indicePreviewFoto,1);indicePreviewFoto=Math.min(indicePreviewFoto,Math.max(0,fotosSeleccionadas.length-1));actualizarVistaPreviaFotos();sonido("click");}
+  function limpiarFotosSeleccionadas(){fotosSeleccionadas=[];indicePreviewFoto=0;$("#postImage").value="";actualizarVistaPreviaFotos();}
+  $("#postImage")?.addEventListener("change",cargarFotosSeleccionadas);
+  $("#previewPrev")?.addEventListener("click",()=>moverFotoPrevia(-1));
+  $("#previewNext")?.addEventListener("click",()=>moverFotoPrevia(1));
+  if($("#previewImage"))agregarDeslizamiento($("#previewImage"),moverFotoPrevia);
+  $("#removeImage")?.addEventListener("click",quitarFotoActual);
 
   function pedirColegio() {
     cambiarVista("colegios");
@@ -629,17 +681,20 @@ $("#postImage")?.addEventListener("change", ev => {
       sonido("error"); avisar("Poné un título para tu publicación.");
       $("#postTitle").focus(); return;
     }
-    if (!texto&&!fotoSeleccionada) {
+    if (!texto&&!fotosSeleccionadas.length) {
       sonido("error"); avisar("Escribí algo o agregá una foto."); return;
     }
 
+    const colorPublicacion=document.querySelector('input[name="postColor"]:checked')?.value||"violeta";
     $("#publishBtn").disabled=true;
     try {
-      await publicarRemoto({titulo,texto,foto:fotoSeleccionada,grupoId:datos.grupoId});
+      await publicarRemoto({titulo,texto,fotos:fotosSeleccionadas.map(foto=>foto.src),colorPublicacion,grupoId:datos.grupoId});
       $("#postTitle").value="";
       $("#postText").value="";
       $("#charCount").textContent="0/1000";
-      quitarFoto();
+      limpiarFotosSeleccionadas();
+      const colorInicial=document.querySelector('input[name="postColor"][value="violeta"]');
+      if(colorInicial)colorInicial.checked=true;
       sonido("publicar");
       avisar("¡Publicación compartida con todos! 💬");
     } catch (error) {
@@ -847,11 +902,60 @@ $("#postImage")?.addEventListener("change", ev => {
     return [];
   }
 
+  async function cargarImagenPublicacion(post,contenedor) {
+    if(post.fotosCargando||post.fotosCargadas)return;
+    post.fotosCargando=true;
+    try{
+      const r=await db.from("posts").select("image_url").eq("id",post.id).maybeSingle();
+      if(r.error)throw r.error;
+      const fotos=normalizarFotos(r.data&&r.data.image_url);
+      post.fotos=fotos;post.fotosCargadas=true;post.foto=(r.data&&r.data.image_url)||"";
+      post.tieneFoto=fotos.length>0;
+      imagenesPublicacionesCache.set(String(post.id),fotos);
+      if(contenedor.isConnected){if(fotos.length)contenedor.replaceWith(crearGaleriaPost(fotos));else contenedor.remove();}
+    }catch(error){
+      console.warn("No se pudo cargar una imagen del Feed.",error);
+      if(contenedor.isConnected){
+        contenedor.textContent="No se pudo cargar la foto. ";
+        const boton=document.createElement("button");boton.type="button";boton.className="secondary-btn";boton.textContent="Reintentar";
+        boton.addEventListener("click",()=>{post.fotosCargando=false;boton.disabled=true;boton.textContent="Cargando…";cargarImagenPublicacion(post,contenedor);});
+        contenedor.append(boton);
+      }
+    }finally{post.fotosCargando=false;}
+  }
+
+  function crearImagenDiferida(post) {
+    const placeholder=document.createElement("div");placeholder.className="post-image-placeholder";placeholder.textContent="Preparando foto…";
+    if(!("IntersectionObserver" in window)){cargarImagenPublicacion(post,placeholder);return placeholder;}
+    if(!observadorImagenes){
+      observadorImagenes=new IntersectionObserver(entradas=>{
+        entradas.forEach(entrada=>{
+          if(entrada.isIntersecting){observadorImagenes.unobserve(entrada.target);const cargar=entrada.target.__indiscretosLoad;if(cargar)cargar();}
+        });
+      },{rootMargin:"600px 0px",threshold:0.01});
+    }
+    placeholder.__indiscretosLoad=()=>cargarImagenPublicacion(post,placeholder);
+    observadorImagenes.observe(placeholder);return placeholder;
+  }
+
+  function crearGaleriaPost(fotos){
+    const galeria=document.createElement("div");galeria.className="post-gallery";
+    const imagen=document.createElement("img");imagen.className="post-image";imagen.alt="Fotos de la publicación";imagen.loading="lazy";imagen.decoding="async";imagen.fetchPriority="low";
+    const anterior=document.createElement("button");anterior.type="button";anterior.className="gallery-arrow gallery-prev";anterior.textContent="‹";anterior.setAttribute("aria-label","Foto anterior");
+    const siguiente=document.createElement("button");siguiente.type="button";siguiente.className="gallery-arrow gallery-next";siguiente.textContent="›";siguiente.setAttribute("aria-label","Foto siguiente");
+    const contador=document.createElement("span");contador.className="gallery-counter";let indice=0;
+    function mostrar(){imagen.src=fotos[indice];contador.textContent=(indice+1)+" / "+fotos.length;anterior.classList.toggle("hidden",fotos.length<2);siguiente.classList.toggle("hidden",fotos.length<2);contador.classList.toggle("hidden",fotos.length<2);}
+    function mover(direccion){if(fotos.length<2)return;indice=(indice+direccion+fotos.length)%fotos.length;mostrar();}
+    anterior.addEventListener("click",()=>mover(-1));siguiente.addEventListener("click",()=>mover(1));agregarDeslizamiento(imagen,mover);
+    galeria.append(imagen,anterior,siguiente,contador);mostrar();return galeria;
+  }
+
   function crearPost(post) {
     const e=escuelaPorId(post.grupoId);
     const articulo=document.createElement("article");
     const autorTieneTrueno=Boolean(post.autorId && datos.posts.some(p=>p.autorId===post.autorId && p.poderTrueno));
-    articulo.className="post-card"+(autorTieneTrueno?" thunder-post":"");
+    const colorPublicacion=COLORES_PUBLICACION.has(post.colorPublicacion)?post.colorPublicacion:"violeta";
+    articulo.className="post-card post-color-"+colorPublicacion+(autorTieneTrueno?" thunder-post":"");
     if (autorTieneTrueno) articulo.setAttribute("data-power","PODER DEL TRUENO");
     const cabecera=document.createElement("div");
     cabecera.className="post-header";
@@ -903,13 +1007,10 @@ $("#postImage")?.addEventListener("change", ev => {
       articulo.append(burbuja);
     }
 
-    if (post.foto) {
-      const img=document.createElement("img");
-      img.className="post-image";
-      img.src=post.foto;
-      img.alt="Foto compartida en la publicación";
-      img.loading="lazy";
-      articulo.append(img);
+    if(post.fotosCargadas && post.fotos && post.fotos.length){
+      articulo.append(crearGaleriaPost(post.fotos));
+    } else if(post.tieneFoto){
+      articulo.append(crearImagenDiferida(post));
     }
 
     const acciones=document.createElement("div");
@@ -1035,6 +1136,11 @@ $("#postImage")?.addEventListener("change", ev => {
       <p>El mensaje aparece en el muro de tu colegio y también en el Feed general.</p>
       <input class="post-title-input" name="titulo" maxlength="90" placeholder="Título del mensaje" required>
       <textarea name="texto" maxlength="1000" placeholder="¿Qué querés contarle a tu grupo?" rows="3" required></textarea>
+      <label class="group-color-label">🎨 Color de la publicación
+        <select name="colorPublicacion" class="group-post-color">
+          <option value="violeta">Violeta</option><option value="azul">Azul</option><option value="verde">Verde</option><option value="rosa">Rosa</option><option value="naranja">Naranja</option>
+        </select>
+      </label>
       <button class="primary-btn" type="submit">Publicar en mi grupo</button>`;
 
     form.addEventListener("submit",async ev=>{
@@ -1047,7 +1153,7 @@ $("#postImage")?.addEventListener("change", ev => {
       const b=form.querySelector("button");
       b.disabled=true;
       try {
-        await publicarRemoto({titulo,texto,grupoId:e.id});
+        await publicarRemoto({titulo,texto,grupoId:e.id,colorPublicacion:form.elements.colorPublicacion.value});
         sonido("publicar");
         avisar("¡Mensaje publicado en tu grupo y en el Feed! 🔒");
       } catch (error) {
@@ -1067,47 +1173,6 @@ $("#postImage")?.addEventListener("change", ev => {
     }
     publicaciones.forEach(p=>feed.append(crearPost(p)));
   }
-
-  function dibujarLogros() {
-    const cont=$("#achievementList");
-    if (!cont) return;
-    cont.replaceChildren();
-    const estado=estadosLogros();
-    actualizarTemaTrueno();
-    const desbloqueados=logros.filter(l=>estado[l.id]).length;
-    $("#unlockedCount").textContent=desbloqueados;
-    $("#totalAchievements").textContent=logros.length;
-    $("#achievementProgress").style.width=(desbloqueados/logros.length*100)+"%";
-
-    logros.forEach(l=>{
-      const ok=Boolean(estado[l.id]);
-      const tarjeta=document.createElement("article");
-      tarjeta.className=`achievement-card${ok?" unlocked":""}`;
-      const icono=document.createElement("div");
-      icono.className="achievement-icon";
-      icono.textContent=ok?l.icono:"🔒";
-      const texto=document.createElement("div");
-      texto.className="achievement-copy";
-      const titulo=document.createElement("h3");
-      titulo.textContent=l.titulo;
-      const desc=document.createElement("p");
-      desc.textContent=l.descripcion;
-      const premioTexto=document.createElement("p");
-      premioTexto.textContent="🎁 Premio: "+l.premio;
-      const estadoTexto=document.createElement("span");
-      estadoTexto.className="achievement-status";
-      estadoTexto.textContent=ok?"✓ DESBLOQUEADO":"🔒 PENDIENTE";
-      texto.append(titulo,desc,premioTexto,estadoTexto);
-      tarjeta.append(icono,texto);
-      cont.append(tarjeta);
-    });
-
-    const siguiente=logros.find(l=>!estado[l.id]);
-    $("#nextAchievement").textContent=siguiente
-      ?`${siguiente.icono} ${siguiente.titulo}: ${siguiente.descripcion}`
-      :"¡Desbloqueaste todos los logros disponibles! 🎉";
-  }
-
 
   // Mensajería privada: los mensajes se sincronizan por Supabase y el historial visible se conserva localmente.
   let chatAliasActual = "";
@@ -2027,7 +2092,6 @@ $("#postImage")?.addEventListener("change", ev => {
   function dibujarTodo() {
     dibujarFeed();
     dibujarGrupo();
-    dibujarLogros();
     actualizarGrupo();
   }
 
@@ -2038,7 +2102,7 @@ $("#postImage")?.addEventListener("change", ev => {
     setTimeout(()=>{
       splash.classList.add("splash-hidden");
       setTimeout(()=>splash.remove(),650);
-    },1750);
+    },650);
   }
 
   // Contador visual de actividad; es simulado, no representa usuarios reales.
@@ -2121,9 +2185,9 @@ $("#postImage")?.addEventListener("change", ev => {
       setInterval(()=>{
         // Evita peticiones y repintados si la pestaña no se ve o alguien está escribiendo.
         if (document.hidden) return;
-        const camposEditables = [...document.querySelectorAll(".comment-form textarea, #postText, #postTitle, .group-composer textarea, .group-composer input")];
+        const camposEditables = [...document.querySelectorAll(".comment-form textarea, #postText, #postTitle, .group-composer textarea, .group-composer input, .group-composer select")];
         const editando = camposEditables.some(campo =>
-          campo === document.activeElement || campo.value.length > 0
+          campo === document.activeElement || (campo.value.length > 0 && !(campo.matches(".group-composer select") && campo.value === "violeta"))
         );
         if (!editando) cargarRemoto(false);
       },60000);

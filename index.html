@@ -4,18 +4,21 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#17121f">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+  <link rel="preconnect" href="https://akrwawkfazuopkxxitzs.supabase.co" crossorigin>
+  <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
   <title>Indiscretos</title>
-  <link rel="stylesheet" href="style.css?v=20261024-13">
+  <link rel="stylesheet" href="style.css?v=20261129-16">
 </head>
 <body>
   <!-- Pantalla de entrada automática. La imagen la vas a poner vos en img/ -->
   <div class="splash-screen" id="splashScreen" aria-hidden="true">
-    <img src="img/splash-indiscretos.jpg" alt="Indiscretos" class="splash-logo">
+    <img src="img/splash-indiscretos.jpg" alt="Indiscretos" class="splash-logo" fetchpriority="high" decoding="async">
   </div>
 
   <header class="topbar topbar-image-only">
     <a class="brand" href="#" data-view="inicio" aria-label="Ir al Feed">
-      <img class="cartman" src="img/encabezado.png" alt="Indiscretos">
+      <img class="cartman" src="img/encabezado.png" alt="Indiscretos" fetchpriority="high" decoding="async">
     </a>
   </header>
 
@@ -27,7 +30,6 @@
         <button class="nav-btn" id="joinedSchoolNavButton" type="button" data-view="colegios">🏫 Mi colegio</button>
         <button class="nav-leave-btn" id="navLeaveGroupBtn" type="button">Salir del colegio</button>
       </div>
-      <button class="nav-btn" data-view="logros">🏆 Logros</button>
       <button class="nav-btn messages-nav-btn" id="messagesNavButton" data-view="mensajes"><span>💬 Mensajes</span><span class="message-count-badge hidden" id="messagesNavBadge" aria-label="0 mensajes sin leer">0</span></button>
     </nav>
 
@@ -60,18 +62,34 @@
             <label class="sr-only" for="postText">Tu mensaje</label>
             <textarea id="postText" maxlength="1000" placeholder="Escribí lo que quieras compartir con todos..." rows="4"></textarea>
 
+            <fieldset class="post-color-picker">
+              <legend>🎨 Elegí el color de tu publicación</legend>
+              <label class="color-option"><input type="radio" name="postColor" value="violeta" checked><span class="color-swatch swatch-violeta"></span><span>Violeta</span></label>
+              <label class="color-option"><input type="radio" name="postColor" value="azul"><span class="color-swatch swatch-azul"></span><span>Azul</span></label>
+              <label class="color-option"><input type="radio" name="postColor" value="verde"><span class="color-swatch swatch-verde"></span><span>Verde</span></label>
+              <label class="color-option"><input type="radio" name="postColor" value="rosa"><span class="color-swatch swatch-rosa"></span><span>Rosa</span></label>
+              <label class="color-option"><input type="radio" name="postColor" value="naranja"><span class="color-swatch swatch-naranja"></span><span>Naranja</span></label>
+            </fieldset>
+
             <div class="image-preview hidden" id="imagePreview">
-              <img id="previewImage" alt="Vista previa de la foto">
-              <button class="remove-image" id="removeImage" type="button">✕ Quitar foto</button>
+              <div class="preview-gallery">
+                <button class="gallery-arrow gallery-prev hidden" id="previewPrev" type="button" aria-label="Foto anterior">‹</button>
+                <img id="previewImage" alt="Vista previa de la foto">
+                <button class="gallery-arrow gallery-next hidden" id="previewNext" type="button" aria-label="Foto siguiente">›</button>
+              </div>
+              <div class="preview-gallery-footer">
+                <span id="previewPosition">1 / 1</span>
+                <button class="remove-image" id="removeImage" type="button">✕ Quitar esta foto</button>
+              </div>
             </div>
 
             <div class="composer-bottom">
-              <label class="upload-btn" for="postImage">📷 Agregar foto</label>
-              <input class="sr-only" type="file" id="postImage" accept="image/*">
+              <label class="upload-btn" id="uploadLabel" for="postImage">📷 Agregar fotos</label>
+              <input class="sr-only" type="file" id="postImage" accept="image/*" multiple>
               <span id="charCount">0/1000</span>
               <button class="primary-btn" id="publishBtn" type="submit">Publicar 🌎</button>
             </div>
-            <p class="tiny-note">🌎 Publicaciones conectadas a Indiscretos.</p>
+            <p class="tiny-note">🌎 Podés agregar hasta 5 fotos. Se comprimen automáticamente para que carguen más rápido.</p>
           </form>
         </section>
 
@@ -98,32 +116,6 @@
           <input type="search" id="schoolSearch" placeholder="Nombre o dirección...">
         </div>
         <div class="school-list" id="schoolList"></div>
-      </section>
-
-      <!-- LOGROS -->
-      <section class="view hidden" id="view-logros">
-        <div class="page-heading">
-          <span class="eyebrow">CADA PUBLICACIÓN CUENTA</span>
-          <h2>🏆 Tus logros</h2>
-          <p>Conseguí likes y desbloqueá recompensas.</p>
-        </div>
-        <section class="card achievement-summary">
-          <div class="trophy-big">🏆</div>
-          <div>
-            <h3>Tu progreso</h3>
-            <p><strong id="unlockedCount">0</strong> de <strong id="totalAchievements">10</strong> logros desbloqueados</p>
-            <div class="progress-track"><div class="progress-fill" id="achievementProgress"></div></div>
-            <p class="tiny-note" id="nextAchievement">¡Tu próximo logro te espera!</p>
-          </div>
-        </section>
-        <div class="achievement-list" id="achievementList"></div>
-        <section class="card premium-info">
-          <div class="premium-icon">✨</div>
-          <div>
-            <h3>Palabras subrayadas Premium</h3>
-            <p>Conseguí 20 likes en una publicación para desbloquear el efecto Premium en los mensajes.</p>
-          </div>
-        </section>
       </section>
 
       <!-- MENSAJES PRIVADOS -->
@@ -169,6 +161,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=20261025-47"></script>
+  <script src="script.js?v=20261129-50"></script>
 </body>
 </html>

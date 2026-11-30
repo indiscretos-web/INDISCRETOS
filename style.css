@@ -471,79 +471,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .secondary-btn { cursor: pointer; margin-bottom: 18px; }
 #changeGroupBtn { width: 100%; }
 
-.achievement-summary {
-  display: flex;
-  align-items: center;
-  gap: 17px;
-  margin-bottom: 17px;
-}
-
-.trophy-big { font-size: 45px; }
-.achievement-summary h3 { margin: 5px 0 10px; }
-.achievement-summary .tiny-note { margin-top: 7px; }
-
-.progress-track {
-  width: 100%;
-  height: 8px;
-  border-radius: 20px;
-  background: #453653;
-  overflow: hidden;
-}
-
-.progress-fill {
-  width: 0;
-  height: 100%;
-  border-radius: 20px;
-  background: var(--yellow);
-  transition: width .3s ease;
-}
-
-.achievement-list { display: grid; gap: 13px; }
-
-.achievement-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 17px;
-  background: var(--panel);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-}
-
-.achievement-card.unlocked {
-  border-color: #9a7934;
-  background: #2b241b;
-}
-
-.achievement-icon {
-  display: grid;
-  place-items: center;
-  width: 51px;
-  height: 51px;
-  flex-shrink: 0;
-  border-radius: 13px;
-  background: #3a2b4d;
-  font-size: 27px;
-}
-
-.achievement-card.unlocked .achievement-icon { background: #57451e; }
-.achievement-copy { flex: 1; min-width: 0; }
-.achievement-copy h3 { margin: 0; font-size: 14px; }
-.achievement-copy p { margin: 4px 0; color: var(--muted); font-size: 12px; }
-.achievement-status { font-size: 10px; font-weight: 900; color: var(--muted); }
-.unlocked .achievement-status { color: var(--yellow); }
-
-.premium-info {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  margin-top: 18px;
-}
-
-.premium-icon { font-size: 30px; }
-.premium-info h3 { margin: 0 0 6px; }
-.premium-info p { color: var(--muted); font-size: 12px; margin: 0; }
-
 .right-sidebar { display: grid; gap: 14px; }
 .side-card { padding: 17px; }
 .side-icon { font-size: 26px; }
@@ -997,7 +924,7 @@ button:active, .upload-btn:active {
 }
 
 
-/* Navegación simple: solo Feed, Elegir colegio y Logros */
+/* Navegación principal de Indiscretos */
 .layout {
   grid-template-columns: 190px minmax(0, 1fr);
   max-width: 1240px;
@@ -1375,3 +1302,60 @@ body.thunder-theme .achievement-card {
 @media (max-width: 700px) {
   .messages-nav-btn { justify-content: center; }
 }
+
+
+/* Selector visual de color */
+.post-color-picker {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px;
+  margin:14px 0 8px; padding:11px 12px; border:1px solid var(--border);
+  border-radius:11px; background:#191321;
+}
+.post-color-picker legend { padding:0 6px; color:var(--muted); font-size:12px; font-weight:800; }
+.color-option { display:inline-flex; align-items:center; gap:6px; color:var(--text); font-size:11px; font-weight:700; cursor:pointer; }
+.color-option input { position:absolute; opacity:0; width:1px; height:1px; }
+.color-swatch { width:17px; height:17px; border:2px solid #ffffffb8; border-radius:50%; box-shadow:0 0 0 1px #0008; }
+.swatch-violeta { background:#9860d8; } .swatch-azul { background:#398bd7; }
+.swatch-verde { background:#3eac73; } .swatch-rosa { background:#dc6d9b; } .swatch-naranja { background:#d98a3d; }
+.color-option input:checked + .color-swatch { outline:2px solid var(--yellow); outline-offset:3px; }
+.color-option:focus-within { color:var(--yellow); }
+
+.post-card.post-color-violeta { background:#251b35; border-color:#7653a5; }
+.post-card.post-color-azul { background:#172a43; border-color:#3976b8; }
+.post-card.post-color-verde { background:#1b3027; border-color:#3c8a63; }
+.post-card.post-color-rosa { background:#38212c; border-color:#a64f76; }
+.post-card.post-color-naranja { background:#3a2b1d; border-color:#a9783e; }
+.post-color-violeta .post-bubble { background:#f7f1ff; color:#291d36; border-color:#eee5ff; }
+.post-color-azul .post-bubble { background:#e7f4ff; color:#142c43; border-color:#9acdf4; }
+.post-color-verde .post-bubble { background:#eaf8ed; color:#183b29; border-color:#a5d9b4; }
+.post-color-rosa .post-bubble { background:#fff0f5; color:#482337; border-color:#efb2c9; }
+.post-color-naranja .post-bubble { background:#fff2dd; color:#4c3218; border-color:#edc58a; }
+.post-color-violeta .post-bubble::before { background:#f7f1ff; }
+.post-color-azul .post-bubble::before { background:#e7f4ff; }
+.post-color-verde .post-bubble::before { background:#eaf8ed; }
+.post-color-rosa .post-bubble::before { background:#fff0f5; }
+.post-color-naranja .post-bubble::before { background:#fff2dd; }
+
+.preview-gallery, .post-gallery { position:relative; min-width:0; }
+.preview-gallery img, .post-gallery .post-image {
+  display:block; width:100%; max-height:390px; object-fit:contain;
+  border-radius:12px; background:#120e18; touch-action:pan-y;
+}
+.preview-gallery img { max-height:300px; }
+.post-gallery .post-image { margin:14px 0 6px; }
+.gallery-arrow {
+  position:absolute; top:50%; z-index:2; display:grid; place-items:center;
+  width:34px; height:42px; padding:0; transform:translateY(-50%);
+  border:1px solid #ffffff66; border-radius:9px; background:#17121fbd;
+  color:white; font-size:27px; line-height:1; cursor:pointer;
+}
+.gallery-arrow:hover { background:#17121fee; border-color:var(--yellow); }
+.gallery-prev { left:8px; } .gallery-next { right:8px; }
+.gallery-counter {
+  position:absolute; right:10px; bottom:15px; padding:4px 8px;
+  border-radius:20px; background:#17121fd9; color:white; font-size:10px; font-weight:800;
+}
+.preview-gallery-footer { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:7px; color:var(--muted); font-size:11px; }
+.preview-gallery-footer .remove-image { margin:0; }
+.group-color-label { display:grid; gap:6px; margin:10px 0; color:var(--muted); font-size:12px; font-weight:800; }
+.group-post-color { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:#17121f; color:var(--text); font:inherit; }
+.post-image-placeholder { min-height:42px; display:flex; align-items:center; gap:8px; margin-top:12px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; color:var(--muted); background:#17121f; font-size:11px; }
