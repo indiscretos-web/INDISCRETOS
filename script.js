@@ -682,8 +682,8 @@
   }
 
   function separarBusquedaEscuela(termino) {
-    const limpio=String(termino||"").trim().replace(/\\s+/g," ");
-    const partes=limpio.match(/^(.*?)\\s+(?:de|del|en|por|cerca de)\\s+(.+)$/i);
+    const limpio=String(termino||"").trim().replace(/\s+/g," ");
+    const partes=limpio.match(/^(.*?)\s+(?:de|del|en|por|cerca de)\s+(.+)$/i);
     if (!partes || !partes[1].trim() || !partes[2].trim()) {
       return {nombre:limpio,ubicacion:""};
     }
@@ -711,14 +711,14 @@
           {nombre:busqueda.nombre,localidad:busqueda.ubicacion},
           {nombre:busqueda.nombre,departamento:busqueda.ubicacion},
           {nombre:busqueda.nombre},
-          {nombre:busqueda.nombre.split(/\\s+/).slice(-1)[0],localidad:busqueda.ubicacion},
-          {nombre:busqueda.nombre.split(/\\s+/).slice(-1)[0],departamento:busqueda.ubicacion}
+          {nombre:busqueda.nombre.split(/\s+/).slice(-1)[0],localidad:busqueda.ubicacion},
+          {nombre:busqueda.nombre.split(/\s+/).slice(-1)[0],departamento:busqueda.ubicacion}
         ]
       : [
           {nombre:busqueda.nombre},
           {departamento:busqueda.nombre},
           {provincia:busqueda.nombre},
-          ...busqueda.nombre.split(/\\s+/).filter(p=>p.length>=4).map(p=>({nombre:p}))
+          ...busqueda.nombre.split(/\s+/).filter(p=>p.length>=4).map(p=>({nombre:p}))
         ];
 
     const unicosFiltros=[...new Map(filtros.map(f=>[JSON.stringify(f),f])).values()];
