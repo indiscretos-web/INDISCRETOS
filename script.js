@@ -683,8 +683,8 @@
 
   function separarBusquedaEscuela(termino) {
     const limpio=normalizar(termino)
-      .replace(/[^a-z0-9ñ\\s]/g," ")
-      .replace(/\\s+/g," ")
+      .replace(/[^a-z0-9ñ\s]/g," ")
+      .replace(/\s+/g," ")
       .trim();
     const ignorar=new Set(["de","del","la","las","el","los","en","por","para","y","a"]);
     const palabras=[...new Set(limpio.split(" ").filter(p=>p.length>=2&&!ignorar.has(p)))];
