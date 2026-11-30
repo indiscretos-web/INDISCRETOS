@@ -653,6 +653,9 @@
   const GEOREF_SCHOOLS_API = "https://apis.datos.gob.ar/georef/api/v2.0/establecimientos-educativos";
   let consultaEscuelasActual = 0;
   let temporizadorBusquedaEscuelas = null;
+  let terminoBusquedaEscuelas = "";
+  let inicioBusquedaEscuelas = 0;
+  let resultadosBusquedaEscuelas = [];
 
   function normalizarEscuelaGeoref(registro) {
     if (!registro || !registro.id || !registro.nombre) return null;
@@ -678,18 +681,20 @@
     };
   }
 
-  async function consultarPadronEscuelas(termino) {
+  async function consultarPadronEscuelas(termino,inicio=0) {
     const crearUrl = (parametro) => {
       const url = new URL(GEOREF_SCHOOLS_API);
       url.searchParams.set(parametro,termino);
       url.searchParams.set("max","30");
+      url.searchParams.set("inicio",String(inicio));
       url.searchParams.set("orden","nombre");
       url.searchParams.set("campos","estandar");
       return url.toString();
     };
     const respuestas = await Promise.all([
       fetch(crearUrl("nombre"),{headers:{Accept:"application/json"}}),
-      fetch(crearUrl("departamento"),{headers:{Accept:"application/json"}})
+      fetch(crearUrl("departamento"),{headers:{Accept:"application/json"}}),
+      fetch(crearUrl("provincia"),{headers:{Accept:"application/json"}})
     ]);
     for (const respuesta of respuestas) {
       if (!respuesta.ok) throw new Error("El padrón nacional no respondió correctamente.");
@@ -701,10 +706,13 @@
       const escuela=normalizarEscuelaGeoref(registro);
       if (escuela) unicos.set(escuela.id,escuela);
     });
-    return [...unicos.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
+    return {
+      escuelas:[...unicos.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")),
+      hayMas:datosApi.some(d=>Number(d.total||0)>inicio+30)
+    };
   }
 
-  function dibujarTarjetasEscuelas(resultados) {
+  function dibujarTarjetasEscuelas(resultados,hayMas=false) {
     const lista=$("#schoolList");
     if (!lista) return;
     lista.replaceChildren();
@@ -745,6 +753,32 @@
       tarjeta.append(emoji,info,boton);
       lista.append(tarjeta);
     });
+    if (hayMas) {
+      const mas=document.createElement("button");
+      mas.type="button";
+      mas.className="secondary-btn";
+      mas.textContent="Mostrar más colegios";
+      mas.addEventListener("click",async()=>{
+        mas.disabled=true;
+        mas.textContent="Cargando…";
+        const siguiente=inicioBusquedaEscuelas+30;
+        const consulta=consultaEscuelasActual;
+        try {
+          const pagina=await consultarPadronEscuelas(terminoBusquedaEscuelas,siguiente);
+          if (consulta!==consultaEscuelasActual) return;
+          inicioBusquedaEscuelas=siguiente;
+          const combinados=new Map(resultadosBusquedaEscuelas.map(e=>[e.id,e]));
+          pagina.escuelas.forEach(e=>combinados.set(e.id,e));
+          resultadosBusquedaEscuelas=[...combinados.values()];
+          dibujarTarjetasEscuelas(resultadosBusquedaEscuelas,pagina.hayMas);
+        } catch(error) {
+          console.warn("No se pudo cargar la siguiente página del padrón.",error);
+          mas.disabled=false;
+          mas.textContent="Reintentar";
+        }
+      });
+      lista.append(mas);
+    }
   }
 
   function dibujarEscuelas(filtro = $("#schoolSearch")?.value || "") {
@@ -752,6 +786,9 @@
     if (!lista) return;
     const termino=String(filtro||"").trim();
     const numeroConsulta=++consultaEscuelasActual;
+    terminoBusquedaEscuelas=termino;
+    inicioBusquedaEscuelas=0;
+    resultadosBusquedaEscuelas=[];
     if (!termino) {
       lista.replaceChildren();
       const ayuda=document.createElement("div");
@@ -770,9 +807,10 @@
       return;
     }
     lista.innerHTML='<div class="empty-state">🔎 Buscando en el padrón oficial de todo el país…</div>';
-    consultarPadronEscuelas(termino).then(resultados=>{
+    consultarPadronEscuelas(termino,0).then(pagina=>{
       if (numeroConsulta!==consultaEscuelasActual || $("#schoolSearch")?.value.trim()!==termino) return;
-      dibujarTarjetasEscuelas(resultados);
+      resultadosBusquedaEscuelas=pagina.escuelas;
+      dibujarTarjetasEscuelas(resultadosBusquedaEscuelas,pagina.hayMas);
     }).catch(error=>{
       if (numeroConsulta!==consultaEscuelasActual) return;
       console.warn("No se pudo consultar el padrón educativo nacional.",error);
