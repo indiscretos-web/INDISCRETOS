@@ -1400,3 +1400,18 @@ body.thunder-theme .achievement-card {
 @media(max-width:700px) {
   .local-profile-actions .primary-btn, .local-profile-actions .secondary-btn { flex:1 1 100%; width:100%; }
 }
+
+
+/* Publicador plegable: conserva el formulario original y solo lo muestra al abrirlo. */
+.composer-toggle-btn {
+  display: block; width: min(100%, 420px); margin: 0 auto 14px; padding: 14px 20px;
+  border: 1px solid #ffe08a; border-radius: 12px;
+  background: linear-gradient(115deg, #f0bd35, #ff8d35); color: #26172b;
+  font-size: 14px; font-weight: 950; letter-spacing: .2px;
+  box-shadow: 0 5px 16px #0004, inset 0 1px 0 #ffffff70; cursor: pointer;
+  transition: transform .16s ease, filter .16s ease, box-shadow .16s ease;
+}
+.composer-toggle-btn:hover { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 7px 19px #0005, inset 0 1px 0 #ffffff70; }
+.composer-toggle-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+#postComposerCard.hidden { display: none !important; }
+@media (max-width: 700px) { .composer-toggle-btn { width: 100%; } }

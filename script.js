@@ -521,7 +521,29 @@
     return a;
   }
 
+  function cerrarPanelPublicacion() {
+    const panel = $("#postComposerCard");
+    const boton = $("#toggleComposerBtn");
+    if (!panel || !boton) return;
+    panel.classList.add("hidden");
+    boton.textContent = "✍️ Subir una publicación";
+    boton.setAttribute("aria-expanded", "false");
+  }
+
+  $("#toggleComposerBtn")?.addEventListener("click", () => {
+    const panel = $("#postComposerCard");
+    const boton = $("#toggleComposerBtn");
+    if (!panel || !boton) return;
+    const abrir = panel.classList.contains("hidden");
+    panel.classList.toggle("hidden", !abrir);
+    boton.textContent = abrir ? "✕ Cerrar sección" : "✍️ Subir una publicación";
+    boton.setAttribute("aria-expanded", String(abrir));
+    sonido("click");
+    if (abrir) $("#postText")?.focus();
+  });
+
   function cambiarVista(vista) {
+    if (vista !== "inicio") cerrarPanelPublicacion();
     document.querySelectorAll(".view").forEach(e=>e.classList.add("hidden"));
     const seleccionada=$("#view-"+vista);
     if (seleccionada) seleccionada.classList.remove("hidden");

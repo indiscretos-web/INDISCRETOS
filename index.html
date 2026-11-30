@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://akrwawkfazuopkxxitzs.supabase.co" crossorigin>
   <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
   <title>Indiscretos</title>
-  <link rel="stylesheet" href="style.css?v=20261129-17">
+  <link rel="stylesheet" href="style.css?v=20261129-18">
 </head>
 <body>
   <!-- Pantalla de entrada automática. La imagen la vas a poner vos en img/ -->
@@ -31,7 +31,6 @@
         <button class="nav-leave-btn" id="navLeaveGroupBtn" type="button">Salir del colegio</button>
       </div>
       <button class="nav-btn" data-view="mi-usuario">👤 Mi usuario</button>
-      <button class="nav-btn messages-nav-btn" id="messagesNavButton" data-view="mensajes"><span>💬 Mensajes</span><span class="message-count-badge hidden" id="messagesNavBadge" aria-label="0 mensajes sin leer">0</span></button>
     </nav>
 
     <main class="main-content">
@@ -49,7 +48,9 @@
 <strong>Feed:</strong> acá aparecen las publicaciones anónimas de toda la comunidad, con la etiqueta del colegio elegido.
         </div>
 
-        <section class="card">
+        <button class="composer-toggle-btn" id="toggleComposerBtn" type="button" aria-expanded="false" aria-controls="postComposerCard">✍️ Subir una publicación</button>
+
+        <section class="card hidden" id="postComposerCard">
           <div class="section-heading">
             <div>
               <h2>¿Qué querés contar?</h2>
@@ -145,40 +146,6 @@
         <div class="notice local-profile-notice">🔒 El apodo no se sincroniza como una cuenta ni identifica tu perfil en otros dispositivos. Al publicar, queda guardado dentro de esa publicación para que los demás puedan verlo. Las publicaciones anteriores no cambian.</div>
       </section>
 
-      <!-- MENSAJES PRIVADOS -->
-      <section class="view hidden" id="view-mensajes">
-        <div class="page-heading"><span class="eyebrow">CONVERSACIONES PRIVADAS</span><h2>💬 Mensajes privados</h2><p>Los mensajes desaparecen después de 30 minutos. Tus chats guardados permanecen en este navegador.</p></div>
-        <section class="card" id="chatAccountPanel">
-          <h3>Cuenta para usar en varios dispositivos</h3>
-          <p class="tiny-note">Usá el mismo alias y contraseña en el celular y la computadora. Elegí una contraseña de al menos 8 caracteres y no la compartas.</p>
-          <form id="chatAccountForm" class="chat-form">
-            <label for="chatAccountAlias">Alias (3 a 8 caracteres)</label>
-            <input id="chatAccountAlias" maxlength="8" minlength="3" pattern="[A-Za-z0-9_]{3,8}" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="Tu alias" required>
-            <label for="chatAccountPassword">Contraseña</label>
-            <div class="password-field"><input id="chatAccountPassword" type="password" minlength="8" maxlength="72" autocomplete="current-password" placeholder="Mínimo 8 caracteres" required><button class="secondary-btn password-toggle" type="button" data-toggle-password="chatAccountPassword" aria-pressed="false">Ver</button></div>
-            <div class="chat-search-row">
-              <button class="primary-btn" id="chatAccountLinkBtn" type="button">Crear / vincular contraseña</button>
-              <button class="secondary-btn" id="chatAccountLoginBtn" type="submit">Iniciar sesión</button>
-            </div>
-          </form>
-          <p id="chatAccountStatus" class="tiny-note" role="status" aria-live="polite"></p>
-        </section>
-        <section class="card hidden" id="chatAliasSetup">
-          <h3>Elegí tu alias único</h3><p class="tiny-note">Inventá un nombre de usuario: sin espacios, sin nombres de personas y con un máximo de 8 caracteres. No uses tu nombre real ni datos personales.</p>
-          <form id="chatAliasForm" class="chat-form"><label for="chatAliasInput">Usuario (3 a 8 caracteres)</label><input id="chatAliasInput" maxlength="8" minlength="3" pattern="[A-Za-z0-9_]{3,8}" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Ejemplo: chisme7" required><button class="primary-btn" type="submit">Guardar alias</button></form>
-          <p id="chatAliasStatus" class="tiny-note" role="status"></p>
-        </section>
-        <section class="card hidden" id="chatWorkspace">
-          <p id="chatSyncStatus" class="tiny-note" role="status" aria-live="polite"></p>
-          <div class="chat-self-row"><span>Tu alias: <strong id="chatOwnAlias"></strong></span><div class="chat-account-actions"><button class="secondary-btn" id="chatChangeAlias" type="button">Cambiar alias</button><button class="secondary-btn" id="chatTogglePasswordPanel" type="button">Cambiar contraseña</button></div></div>
-          <section class="card hidden" id="chatPasswordPanel"><h3>Cambiar contraseña</h3><form id="chatPasswordForm" class="chat-form"><label for="chatCurrentPassword">Contraseña actual</label><div class="password-field"><input id="chatCurrentPassword" type="password" autocomplete="current-password" minlength="8" maxlength="72" required><button class="secondary-btn password-toggle" type="button" data-toggle-password="chatCurrentPassword" aria-pressed="false">Ver</button></div><label for="chatNewPassword">Nueva contraseña</label><div class="password-field"><input id="chatNewPassword" type="password" autocomplete="new-password" minlength="8" maxlength="72" placeholder="Mínimo 8 caracteres" required><button class="secondary-btn password-toggle" type="button" data-toggle-password="chatNewPassword" aria-pressed="false">Ver</button></div><label for="chatNewPasswordConfirm">Repetí la nueva contraseña</label><div class="password-field"><input id="chatNewPasswordConfirm" type="password" autocomplete="new-password" minlength="8" maxlength="72" required><button class="secondary-btn password-toggle" type="button" data-toggle-password="chatNewPasswordConfirm" aria-pressed="false">Ver</button></div><button class="primary-btn" id="chatPasswordSaveBtn" type="submit">Guardar nueva contraseña</button><p id="chatPasswordStatus" class="tiny-note" role="status" aria-live="polite"></p></form></section>
-          <form id="chatSearchForm" class="chat-form"><label for="chatSearchInput">Buscar a alguien por su alias</label><div class="chat-search-row"><input id="chatSearchInput" maxlength="8" autocomplete="off" placeholder="Buscá un usuario"><button class="primary-btn" type="submit">Buscar</button></div></form>
-          <div id="chatSearchResults" class="chat-list"></div>
-          <h3 class="chat-subtitle">Chats guardados</h3><div id="savedChatList" class="chat-list"></div>
-          <section class="chat-room hidden" id="chatRoom"><div class="chat-room-header"><div><h3 id="chatRoomTitle"></h3><p id="chatRoomAlias"></p></div><button class="secondary-btn" id="chatRenameBtn" type="button">✏️ Nombre</button><button class="danger-icon-btn" id="chatDeleteBtn" type="button" aria-label="Borrar chat" title="Borrar chat">🗑️</button></div><div id="chatMessages" class="chat-messages" aria-live="polite"></div><form id="chatSendForm" class="chat-form"><label class="sr-only" for="chatMessageInput">Mensaje privado</label><textarea id="chatMessageInput" maxlength="1000" rows="2" placeholder="Escribí un mensaje..." required></textarea><button class="primary-btn" type="submit">Enviar</button></form><p class="tiny-note">Los mensajes vencen 30 minutos después de enviarse. El historial local también se limpia al vencer.</p></section>
-        </section>
-      </section>
-
       <footer class="footer-note">
         Indiscretos · Decí lo que quieras...<br>
         Pensá antes de publicar. No compartas información privada tuya ni de otras personas.
@@ -188,6 +155,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=20261129-51"></script>
+  <script src="script.js?v=20261129-52"></script>
 </body>
 </html>
