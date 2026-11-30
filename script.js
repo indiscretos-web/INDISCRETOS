@@ -32,6 +32,14 @@
     { id:"san-martin", nombre:'Colegio N° 10 D.E. 8 "José de San Martín"', direccion:"Av. Chiclana 4043, Balvanera", mapa:"Av. Chiclana 4043, Balvanera, Ciudad Autónoma de Buenos Aires, Argentina" },
     { id:"espora", nombre:'Colegio N° 13 D.E. 18 "Cnel. de Marina Tomás Espora"', direccion:"Av. Álvarez Jonte 5075, Monte Castro", mapa:"Av. Álvarez Jonte 5075, Monte Castro, Ciudad Autónoma de Buenos Aires, Argentina" },
     { id:"escuela-del-sol", nombre:"Escuela del Sol", direccion:"Calle 125 659, entre calles 6 y 7, Berazategui, Buenos Aires", mapa:"Escuela del Sol, Calle 125 659, entre calles 6 y 7, Berazategui, Buenos Aires, Argentina" },
+    {
+      id:"georef-060761800",
+      nombre:"Escuela de Educación Secundaria N.º 20 Almirante Guillermo Brown (ex Normal de Quilmes)",
+      direccion:"Calle Mitre, Quilmes Centro, Quilmes, Buenos Aires (número a confirmar)",
+      mapa:"Escuela de Educación Secundaria N.º 20 Almirante Guillermo Brown, ex Normal de Quilmes, calle Mitre, Quilmes Centro, Buenos Aires, Argentina",
+      aliases:["Normal de Quilmes","Escuela Normal de Quilmes","Colegio Normal de Quilmes","Escuela Secundaria N.º 20 Normal de Quilmes"],
+      referenciaManual:true
+    },
     { id:"ees-41", nombre:"EES N.º 41", direccion:"C. 24 3187", mapa:"C. 24 3187, Buenos Aires, Argentina" },
     { id:"secundaria-38", nombre:"Escuela Secundaria N.º 38", direccion:"C. 9 3151", mapa:"C. 9 3151, Buenos Aires, Argentina" }
   ];
@@ -659,8 +667,18 @@
   let inicioBusquedaEscuelas = 0;
   let resultadosBusquedaEscuelas = [];
 
+  const ALIASES_ESCUELAS_POR_CUE = {
+    "060761800":[
+      "Normal de Quilmes",
+      "Escuela Normal de Quilmes",
+      "Colegio Normal de Quilmes",
+      "Escuela Secundaria N.º 20 Normal de Quilmes"
+    ]
+  };
+
   function normalizarEscuelaGeoref(registro) {
     if (!registro || !registro.id || !registro.nombre) return null;
+    const codigo=String(registro.id);
     const provincia=registro.provincia?.nombre||"";
     const departamento=registro.departamento?.nombre||"";
     const localidad=registro.localidad?.nombre||registro.localidad_censal?.nombre||"";
@@ -672,14 +690,19 @@
       Number.isFinite(Number(registro.centroide.lon))
       ? Number(registro.centroide.lat)+","+Number(registro.centroide.lon)
       : "";
-    const mapa=[registro.nombre,domicilio,localidad,departamento,municipio,provincia,"Argentina"]
+    const aliases=ALIASES_ESCUELAS_POR_CUE[codigo]||[];
+    const nombre=codigo==="060761800"
+      ?"Escuela de Educación Secundaria N.º 20 Almirante Guillermo Brown (ex Normal de Quilmes)"
+      :String(registro.nombre).trim();
+    const mapa=[nombre,domicilio,localidad,departamento,municipio,provincia,"Argentina"]
       .filter(Boolean).join(", ");
     return {
-      id:"georef-"+String(registro.id),
-      nombre:String(registro.nombre).trim(),
+      id:"georef-"+codigo,
+      nombre,
       direccion:direccionPartes.join(", ")||"Dirección no informada en el padrón oficial",
       mapa:domicilio?mapa:(coordenadas||mapa),
       coordenadas,
+      aliases,
       fuente:"Padrón Oficial / Georef"
     };
   }
@@ -774,6 +797,13 @@
       agregarConsulta({departamento:palabra});
     });
 
+    // "Normal de Quilmes" es el nombre histórico de la EES N.º 20
+    // Almirante Guillermo Brown. Consultar por CUE evita depender del alias
+    // histórico, que no siempre figura en el nombre oficial normalizado.
+    const consultaNormalQuilmes=
+      busqueda.palabras.includes("normal")&&busqueda.palabras.includes("quilmes");
+    if(consultaNormalQuilmes) agregarConsulta({id:"060761800"});
+
     const provincias=[
       "Buenos Aires","Catamarca","Chaco","Chubut","Ciudad Autónoma de Buenos Aires",
       "Córdoba","Corrientes","Entre Ríos","Formosa","Jujuy","La Pampa","La Rioja",
@@ -811,14 +841,18 @@
     // Esto también permite buscar por una parte de la dirección sin repetir
     // solicitudes cuando ese colegio ya apareció en una búsqueda anterior.
     escuelas.forEach(escuela=>{
-      if(escuela&&escuela.id) unicos.set(String(escuela.id),escuela);
+      if(escuela&&escuela.id&&!unicos.has(String(escuela.id))) {
+        unicos.set(String(escuela.id),escuela);
+      }
     });
 
     const resultados=[...unicos.values()].map(escuela=>{
-      const nombre=busqueda.palabras.filter(p=>tokenEscuelaCoincide(p,escuela.nombre)).length;
+      const textoNombre=[escuela.nombre,...(escuela.aliases||[])].join(" ");
+      const textoCompleto=[textoNombre,escuela.direccion].join(" ");
+      const nombre=busqueda.palabras.filter(p=>tokenEscuelaCoincide(p,textoNombre)).length;
       const direccion=busqueda.palabras.filter(p=>tokenEscuelaCoincide(p,escuela.direccion)).length;
       const combinado=busqueda.palabras.filter(p=>
-        tokenEscuelaCoincide(p,escuela.nombre+" "+escuela.direccion)
+        tokenEscuelaCoincide(p,textoCompleto)
       ).length;
       const puntaje=nombre*100+direccion*35+(nombre===busqueda.nombrePalabras.length?25:0);
       return {escuela,nombre,direccion,combinado,puntaje};
@@ -863,7 +897,9 @@
       if (e.fuente) {
         const fuente=document.createElement("small");
         fuente.className="tiny-note";
-        fuente.textContent="Datos del padrón educativo oficial. La ubicación de Maps se abre usando el nombre y domicilio registrados.";
+        fuente.textContent=e.referenciaManual
+          ?"Nombre histórico y referencia de ubicación contrastados; el número exacto de la calle debe confirmarse en Maps."
+          :"Datos del padrón educativo oficial. La ubicación de Maps se abre usando el nombre y domicilio registrados.";
         info.append(fuente);
       }
       const boton=document.createElement("button");
