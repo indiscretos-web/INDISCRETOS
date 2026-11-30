@@ -682,21 +682,22 @@
   }
 
   function separarBusquedaEscuela(termino) {
-    const limpio=String(termino||"").trim().replace(/\s+/g," ");
-    const partes=limpio.match(/^(.*?)\s+(?:de|del|en|por|cerca de)\s+(.+)$/i);
-    if (!partes || !partes[1].trim() || !partes[2].trim()) {
-      return {nombre:limpio,ubicacion:""};
-    }
-    return {nombre:partes[1].trim(),ubicacion:partes[2].trim()};
+    const limpio=normalizar(termino)
+      .replace(/[^a-z0-9ñ\\s]/g," ")
+      .replace(/\\s+/g," ")
+      .trim();
+    const ignorar=new Set(["de","del","la","las","el","los","en","por","para","y","a"]);
+    const palabras=[...new Set(limpio.split(" ").filter(p=>p.length>=2&&!ignorar.has(p)))];
+    return {limpio,palabras};
   }
 
   async function consultarPadronEscuelas(termino,inicio=0) {
     const busqueda=separarBusquedaEscuela(termino);
-    const crearUrl = (filtros) => {
-      const url = new URL(GEOREF_SCHOOLS_API);
-      Object.entries(filtros).forEach(([clave,valor])=>{
-        if (valor) url.searchParams.set(clave,valor);
-      });
+    if (!busqueda.palabras.length) return {escuelas:[],hayMas:false};
+
+    const crearUrl = (campo,valor) => {
+      const url=new URL(GEOREF_SCHOOLS_API);
+      url.searchParams.set(campo,valor);
       url.searchParams.set("max","30");
       url.searchParams.set("inicio",String(inicio));
       url.searchParams.set("orden","nombre");
@@ -704,65 +705,45 @@
       return url.toString();
     };
 
-    // Si la persona escribe "secundaria normal de Quilmes", separar el nombre
-    // buscado de la localidad/departamento para no mandar toda la frase como nombre.
-    const filtros=busqueda.ubicacion
-      ? [
-          {nombre:busqueda.nombre,localidad:busqueda.ubicacion},
-          {nombre:busqueda.nombre,departamento:busqueda.ubicacion},
-          {nombre:busqueda.nombre},
-          {nombre:busqueda.nombre.split(/\s+/).slice(-1)[0],localidad:busqueda.ubicacion},
-          {nombre:busqueda.nombre.split(/\s+/).slice(-1)[0],departamento:busqueda.ubicacion}
-        ]
-      : [
-          {nombre:busqueda.nombre},
-          {departamento:busqueda.nombre},
-          {provincia:busqueda.nombre},
-          ...busqueda.nombre.split(/\s+/).filter(p=>p.length>=4).map(p=>({nombre:p}))
-        ];
-
-    const unicosFiltros=[...new Map(filtros.map(f=>[JSON.stringify(f),f])).values()];
-    const respuestas=await Promise.all(unicosFiltros.map(f=>fetch(crearUrl(f),{headers:{Accept:"application/json"}})));
+    // Buscar cada palabra tanto en el nombre como en localidad, departamento
+    // y provincia. Así no importa el orden en que se escriban esos datos.
+    const campos=["nombre","localidad","departamento","provincia"];
+    const consultas=[...new Set([busqueda.limpio,...busqueda.palabras])];
+    const trabajos=consultas.flatMap(palabra=>campos.map(campo=>({campo,palabra})));
+    const respuestas=await Promise.all(trabajos.map(({campo,palabra})=>
+      fetch(crearUrl(campo,palabra),{headers:{Accept:"application/json"}})
+    ));
     for (const respuesta of respuestas) {
       if (!respuesta.ok) throw new Error("El padrón nacional no respondió correctamente.");
     }
     const datosApi=await Promise.all(respuestas.map(respuesta=>respuesta.json()));
-    const registros=datosApi.flatMap(d=>Array.isArray(d.establecimientos_educativos)?d.establecimientos_educativos:[]);
     const unicos=new Map();
-    registros.forEach(registro=>{
-      const escuela=normalizarEscuelaGeoref(registro);
-      if (escuela) unicos.set(escuela.id,escuela);
+    datosApi.forEach(datos=>{
+      (Array.isArray(datos.establecimientos_educativos)?datos.establecimientos_educativos:[])
+        .forEach(registro=>{
+          const escuela=normalizarEscuelaGeoref(registro);
+          if (escuela) unicos.set(escuela.id,escuela);
+        });
     });
 
-    const nombreBuscado=normalizar(busqueda.nombre);
-    const ubicacionBuscada=normalizar(busqueda.ubicacion);
-    let resultados=[...unicos.values()];
-    if (ubicacionBuscada) {
-      const ubicados=resultados.filter(e=>
-        normalizar(e.direccion+" "+e.nombre).includes(ubicacionBuscada)
+    const compactar=valor=>normalizar(valor).replace(/[^a-z0-9ñ]/g,"");
+    const palabrasCompactas=busqueda.palabras.map(compactar);
+    const resultados=[...unicos.values()].map(escuela=>{
+      const nombre=compactar(escuela.nombre);
+      const direccion=compactar(escuela.direccion);
+      const combinado=nombre+direccion;
+      const coincidencias=palabrasCompactas.filter(p=>combinado.includes(p)).length;
+      const coincidenciaNombre=palabrasCompactas.filter(p=>nombre.includes(p)).length;
+      return {escuela,coincidencias,coincidenciaNombre};
+    }).filter(item=>item.coincidencias===palabrasCompactas.length)
+      .sort((a,b)=>
+        b.coincidenciaNombre-a.coincidenciaNombre ||
+        a.escuela.nombre.localeCompare(b.escuela.nombre,"es")
       );
-      // Los filtros del padrón pueden devolver resultados con variantes del nombre
-      // de localidad; si no hay coincidencia textual, conservar los resultados
-      // que devolvió el filtro combinado para no ocultar escuelas válidas.
-      if (ubicados.length) resultados=ubicados;
-      resultados.sort((a,b)=>{
-        const puntuar=e=>{
-          const texto=normalizar(e.nombre);
-          return (texto.includes(nombreBuscado)?4:0)+
-            (normalizar(e.direccion).includes(ubicacionBuscada)?3:0)+
-            (texto.includes(ubicacionBuscada)?1:0);
-        };
-        return puntuar(b)-puntuar(a)||a.nombre.localeCompare(b.nombre,"es");
-      });
-    } else {
-      resultados.sort((a,b)=>{
-        const puntuar=e=>normalizar(e.nombre).includes(nombreBuscado)?2:0;
-        return puntuar(b)-puntuar(a)||a.nombre.localeCompare(b.nombre,"es");
-      });
-    }
+
     return {
-      escuelas:resultados,
-      hayMas:datosApi.some(d=>Number(d.total||0)>inicio+30)
+      escuelas:resultados.map(item=>item.escuela),
+      hayMas:datosApi.some(datos=>Number(datos.total||0)>inicio+30)
     };
   }
 
