@@ -877,7 +877,9 @@
       return;
     }
     resultados.forEach(e=>{
-      if (!escuelaPorId(e.id)) escuelas.push(e);
+      const indiceLocal=escuelas.findIndex(local=>String(local.id)===String(e.id));
+      if(indiceLocal<0) escuelas.push(e);
+      else if(escuelas[indiceLocal].referenciaManual&&!e.referenciaManual) escuelas[indiceLocal]=e;
       const actual=String(datos.grupoId||"")===String(e.id);
       const ocupado=tieneGrupo()&&!actual;
       const tarjeta=document.createElement("article");
