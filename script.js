@@ -711,13 +711,13 @@
         }
       }
     }
-    const nombrePalabras=normalizarPalabras(nombreTexto);
-    const ubicacionPalabras=normalizarPalabras(ubicacionTexto);
     const palabras=normalizarPalabras(limpio);
     const palabrasTexto=palabras.filter(p=>/[a-zñ]/.test(p));
     const numeros=palabras.filter(p=>/^\d+$/.test(p));
     const nombreFrase=nombreTexto.replace(/\b\d+\b/g," ").replace(/\s+/g," ").trim();
     const ubicacionFrase=ubicacionTexto.replace(/\b\d+\b/g," ").replace(/\s+/g," ").trim();
+    const nombrePalabras=normalizarPalabras(nombreFrase);
+    const ubicacionPalabras=normalizarPalabras(ubicacionFrase);
     return {
       limpio,palabras,numeros,palabrasTexto,nombrePalabras,ubicacionPalabras,
       nombreFrase,ubicacionFrase,separadorEncontrado
