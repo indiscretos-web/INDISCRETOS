@@ -145,7 +145,7 @@
   }
 
   function escuelaPorId(id) {
-    return escuelas.find(e=>e.id===id);
+    return escuelas.find(e=>String(e.id)===String(id));
   }
 
   function tieneGrupo() {
@@ -156,6 +156,7 @@
     try {
       localStorage.setItem(STORAGE_KEY,JSON.stringify({
         grupoId:datos.grupoId,
+        escuelaSeleccionada: escuelaPorId(datos.grupoId) || null,
         posts:datos.posts,
         reportes:datos.reportes
       }));
@@ -171,6 +172,9 @@
       const d = JSON.parse(localStorage.getItem(STORAGE_KEY));
       if (d) {
         datos.grupoId = d.grupoId || null;
+        if (d.escuelaSeleccionada && d.escuelaSeleccionada.id && !escuelaPorId(d.escuelaSeleccionada.id)) {
+          escuelas.push(d.escuelaSeleccionada);
+        }
         datos.posts = Array.isArray(d.posts) ? d.posts : [];
         datos.reportes = Array.isArray(d.reportes) ? d.reportes : [];
       }
@@ -332,6 +336,7 @@
         return {
           id:p.id,autorId:p.user_id||null,autorAlias:aliasPorUsuario[p.user_id]||null,
           grupoId:p.school_id||null,tipo:p.school_id?"grupo":"publico",
+          nombreColegio: contenido.nombreColegio || escuelaPorId(p.school_id)?.nombre || "",
           titulo:p.title||contenido.titulo||"",texto:contenido.texto??p.content??"",
           poderTrueno:Boolean(contenido.poderTrueno),
           foto:fotoPrecargada||"",fotos:fotosCargadas,
@@ -369,11 +374,12 @@
     const listaFotos=Array.isArray(fotos)?fotos.filter(foto=>typeof foto==="string"&&foto.length):[];
     const imagenesGuardadas=listaFotos.length===1?listaFotos[0]:(listaFotos.length?JSON.stringify(listaFotos):null);
     const estadoLogros=estadosLogros();
+    const colegio=escuelaPorId(grupoId);
     const r = await db.from("posts").insert({
       user_id:usuario.id,
       author_name:"Anónimo",
       title:titulo,
-      content:JSON.stringify({texto,poderTrueno:Boolean(estadoLogros.trueno),colorPublicacion:color,nombreVisible:nombrePerfilLocal()}),
+      content:JSON.stringify({texto,poderTrueno:Boolean(estadoLogros.trueno),colorPublicacion:color,nombreVisible:nombrePerfilLocal(),nombreColegio:colegio?.nombre||"",direccionColegio:colegio?.direccion||""}),
       image_url:imagenesGuardadas,
       school_id:grupoId || null
     });
@@ -644,18 +650,69 @@
     salirGrupo(true);
   });
 
-  function dibujarEscuelas(filtro = $("#schoolSearch")?.value || "") {
+  const GEOREF_SCHOOLS_API = "https://apis.datos.gob.ar/georef/api/v2.0/establecimientos-educativos";
+  let consultaEscuelasActual = 0;
+  let temporizadorBusquedaEscuelas = null;
+
+  function normalizarEscuelaGeoref(registro) {
+    if (!registro || !registro.id || !registro.nombre) return null;
+    const provincia = registro.provincia?.nombre || "";
+    const departamento = registro.departamento?.nombre || "";
+    const localidad = registro.localidad?.nombre || "";
+    const domicilio = registro.domicilio || "";
+    const direccionPartes = [domicilio, localidad, departamento, provincia].filter(Boolean);
+    const coordenadas = registro.centroide &&
+      Number.isFinite(Number(registro.centroide.lat)) &&
+      Number.isFinite(Number(registro.centroide.lon))
+      ? Number(registro.centroide.lat)+","+Number(registro.centroide.lon)
+      : "";
+    const mapa = [registro.nombre, domicilio, localidad, departamento, provincia, "Argentina"]
+      .filter(Boolean).join(", ");
+    return {
+      id:"georef-"+String(registro.id),
+      nombre:String(registro.nombre).trim(),
+      direccion:direccionPartes.join(", ") || "Dirección no informada en el padrón oficial",
+      mapa:coordenadas ? mapa+" ("+coordenadas+")" : mapa,
+      fuente:"Padrón Oficial / Georef"
+    };
+  }
+
+  async function consultarPadronEscuelas(termino) {
+    const crearUrl = (parametro) => {
+      const url = new URL(GEOREF_SCHOOLS_API);
+      url.searchParams.set(parametro,termino);
+      url.searchParams.set("max","30");
+      url.searchParams.set("orden","nombre");
+      url.searchParams.set("campos","estandar");
+      return url.toString();
+    };
+    const respuestas = await Promise.all([
+      fetch(crearUrl("nombre"),{headers:{Accept:"application/json"}}),
+      fetch(crearUrl("departamento"),{headers:{Accept:"application/json"}})
+    ]);
+    for (const respuesta of respuestas) {
+      if (!respuesta.ok) throw new Error("El padrón nacional no respondió correctamente.");
+    }
+    const datosApi = await Promise.all(respuestas.map(respuesta=>respuesta.json()));
+    const registros = datosApi.flatMap(d=>Array.isArray(d.establecimientos_educativos)?d.establecimientos_educativos:[]);
+    const unicos = new Map();
+    registros.forEach(registro=>{
+      const escuela=normalizarEscuelaGeoref(registro);
+      if (escuela) unicos.set(escuela.id,escuela);
+    });
+    return [...unicos.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es"));
+  }
+
+  function dibujarTarjetasEscuelas(resultados) {
     const lista=$("#schoolList");
     if (!lista) return;
     lista.replaceChildren();
-    const resultados=escuelas.filter(e=>normalizar(e.nombre+" "+e.direccion).includes(normalizar(filtro)));
-
     if (!resultados.length) {
-      lista.innerHTML='<div class="empty-state">🔎 No encontramos ese colegio.</div>';
+      lista.innerHTML='<div class="empty-state">🔎 No encontramos coincidencias en el padrón nacional. Probá con el nombre del colegio o la localidad.</div>';
       return;
     }
-
     resultados.forEach(e=>{
+      if (!escuelaPorId(e.id)) escuelas.push(e);
       const actual=String(datos.grupoId||"")===String(e.id);
       const ocupado=tieneGrupo()&&!actual;
       const tarjeta=document.createElement("article");
@@ -672,21 +729,69 @@
       const estado=document.createElement("p");
       estado.textContent=actual?"✓ Estás unido a este colegio":ocupado?"Salí de tu colegio actual para cambiar.":"Unite para participar en este colegio.";
       info.append(nombre,direccion,crearMapa(e),estado);
+      if (e.fuente) {
+        const fuente=document.createElement("small");
+        fuente.className="tiny-note";
+        fuente.textContent="Datos del padrón educativo oficial. La ubicación de Maps se abre usando el nombre y domicilio registrados.";
+        info.append(fuente);
+      }
       const boton=document.createElement("button");
       boton.className=actual?"secondary-btn":"primary-btn";
       boton.textContent=actual?"Salir del colegio":"Entrar";
       boton.disabled=ocupado;
-      if (actual) {
-        boton.addEventListener("click",()=>salirGrupo(true));
-      } else if (!ocupado) {
-        boton.addEventListener("click",()=>entrarGrupo(e.id));
-      }
+      if (actual) boton.addEventListener("click",()=>salirGrupo(true));
+      else if (!ocupado) boton.addEventListener("click",()=>entrarGrupo(e.id));
       tarjeta.append(emoji,info,boton);
       lista.append(tarjeta);
     });
   }
 
-  $("#schoolSearch")?.addEventListener("input",ev=>dibujarEscuelas(ev.target.value));
+  function dibujarEscuelas(filtro = $("#schoolSearch")?.value || "") {
+    const lista=$("#schoolList");
+    if (!lista) return;
+    const termino=String(filtro||"").trim();
+    const numeroConsulta=++consultaEscuelasActual;
+    if (!termino) {
+      const iniciales=escuelas.filter(e=>!e.fuente);
+      dibujarTarjetasEscuelas(iniciales);
+      const ayuda=document.createElement("p");
+      ayuda.className="tiny-note";
+      ayuda.textContent="Para encontrar colegios de cualquier provincia, escribí al menos 3 letras del nombre o del departamento. La búsqueda consulta el padrón educativo oficial de Argentina.";
+      lista.prepend(ayuda);
+      return;
+    }
+    if (termino.length<3) {
+      const locales=escuelas.filter(e=>normalizar(e.nombre+" "+e.direccion).includes(normalizar(termino)));
+      dibujarTarjetasEscuelas(locales);
+      const ayuda=document.createElement("p");
+      ayuda.className="tiny-note";
+      ayuda.textContent="Escribí al menos 3 letras para buscar en el padrón nacional.";
+      lista.prepend(ayuda);
+      return;
+    }
+    lista.innerHTML='<div class="empty-state">🔎 Buscando en el padrón oficial de todo el país…</div>';
+    consultarPadronEscuelas(termino).then(resultados=>{
+      if (numeroConsulta!==consultaEscuelasActual || $("#schoolSearch")?.value.trim()!==termino) return;
+      const locales=escuelas.filter(e=>!e.fuente&&normalizar(e.nombre+" "+e.direccion).includes(normalizar(termino)));
+      const combinados=[...locales,...resultados];
+      dibujarTarjetasEscuelas(combinados);
+    }).catch(error=>{
+      if (numeroConsulta!==consultaEscuelasActual) return;
+      console.warn("No se pudo consultar el padrón educativo nacional.",error);
+      const locales=escuelas.filter(e=>normalizar(e.nombre+" "+e.direccion).includes(normalizar(termino)));
+      dibujarTarjetasEscuelas(locales);
+      const aviso=document.createElement("p");
+      aviso.className="tiny-note";
+      aviso.textContent="No se pudo conectar con el padrón nacional. Revisá tu conexión e intentá de nuevo.";
+      lista.prepend(aviso);
+    });
+  }
+
+  $("#schoolSearch")?.addEventListener("input",ev=>{
+    clearTimeout(temporizadorBusquedaEscuelas);
+    const termino=ev.target.value;
+    temporizadorBusquedaEscuelas=setTimeout(()=>dibujarEscuelas(termino),280);
+  });
 
   
 if ($("#postForm") && $("#postText") && !$("#postTitle")) {
@@ -1029,7 +1134,8 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     fecha.textContent=fechaBonita(post.creado);
     const etiqueta=document.createElement("div");
     etiqueta.className="school-tag";
-    etiqueta.textContent=post.tipo==="grupo"&&e?`🌎 Feed · 🏫 ${e.nombre}`:"🌎 Publicación pública";
+    const nombreColegio=post.nombreColegio||e?.nombre||"";
+    etiqueta.textContent=post.tipo==="grupo"&&nombreColegio?`🌎 Feed · 🏫 ${nombreColegio}`:"🌎 Publicación pública";
     if (etiquetasAutor.childElementCount) autor.append(etiquetasAutor);
     identidad.append(autor,fecha,etiqueta);
     cabecera.append(avatar,identidad);
