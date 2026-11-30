@@ -884,14 +884,6 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     const autor=document.createElement("strong");
     autor.className="comment-author";
     autor.textContent=comentario.autorAlias ? "@"+comentario.autorAlias : "🎭 Anónimo";
-    const insigniaComentario=etiquetasDeAutor(comentario.user_id)[0];
-    if (insigniaComentario) {
-      const insignia=document.createElement("span");
-      insignia.className="author-achievement-tag "+insigniaComentario.clase;
-      insignia.textContent=insigniaComentario.texto;
-      insignia.title="Logro actual";
-      autor.append(" ",insignia);
-    }
     item.append(autor);
     const escuelaComentario=escuelaPorId(comentario.school_id);
     if (escuelaComentario) {
@@ -957,27 +949,6 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
       item.append(respuestas);
     }
     return item;
-  }
-
-  function etiquetasDeAutor(autorId) {
-    if (!autorId) return [];
-    const publicaciones = datos.posts.filter(p=>p.autorId===autorId);
-    const comentarios = datos.posts
-      .flatMap(p=>p.comentarios||[])
-      .filter(c=>c.user_id===autorId).length;
-    const totalLikes = publicaciones.reduce((n,p)=>n+(Number(p.likes)||0),0);
-
-    // Solo se muestra la insignia de mayor nivel desbloqueada; al avanzar, reemplaza la anterior.
-    if (publicaciones.length >= 10 && totalLikes >= 20) return [{texto:"⚡ PODER DEL TRUENO",clase:"tag-trueno"}];
-    if (publicaciones.length >= 10) return [{texto:"ABSOLUTE",clase:"tag-absolute"}];
-    if (totalLikes >= 10) return [{texto:"CLASE A",clase:"tag-clase-a"}];
-    if (publicaciones.length >= 5) return [{texto:"CLASE B",clase:"tag-clase-b"}];
-    if (comentarios >= 5) return [{texto:"CLASE C",clase:"tag-clase-c"}];
-    if (publicaciones.some(p=>Number(p.likes)>=5)) return [{texto:"PREMIUM",clase:"tag-premium"}];
-    if (publicaciones.length >= 3) return [{texto:"ÉLITE",clase:"tag-elite"}];
-    if (comentarios >= 1) return [{texto:"RECLUTA",clase:"tag-recluta"}];
-    if (publicaciones.length >= 1) return [{texto:"APRENDIZ",clase:"tag-aprendiz"}];
-    return [];
   }
 
   async function cargarImagenPublicacion(post,contenedor) {
@@ -1053,15 +1024,6 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     }else{
       autor.textContent=post.autorAlias ? "Publicado por @"+post.autorAlias : "Publicado por Anónimo";
     }
-    const etiquetasAutor = document.createElement("span");
-    etiquetasAutor.className="author-achievement-tags";
-    etiquetasDeAutor(post.autorId).forEach(item=>{
-      const insignia=document.createElement("span");
-      insignia.className="author-achievement-tag "+item.clase;
-      insignia.textContent=item.texto;
-      insignia.title="Logro desbloqueado";
-      etiquetasAutor.append(insignia);
-    });
     const fecha=document.createElement("div");
     fecha.className="post-meta";
     fecha.textContent=fechaBonita(post.creado);
