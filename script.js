@@ -687,7 +687,7 @@
       .replace(/\s+/g," ")
       .trim();
     const ignorar=new Set(["de","del","la","las","el","los","en","por","para","y","a"]);
-    const palabras=[...new Set(limpio.split(" ").filter(p=>p.length>=2&&!ignorar.has(p)))];
+    const palabras=[...new Set(limpio.split(" ").filter(p=>p.length>=2&&!ignorar.has(p)))].slice(0,8);
     return {limpio,palabras};
   }
 
@@ -832,7 +832,7 @@
       lista.append(ayuda);
       return;
     }
-    if (termino.length<3) {
+    if (separarBusquedaEscuela(termino).limpio.replace(/\s/g,"").length<2) {
       const locales=escuelas.filter(e=>e.fuente&&normalizar(e.nombre+" "+e.direccion).includes(normalizar(termino)));
       dibujarTarjetasEscuelas(locales);
       const ayuda=document.createElement("p");
@@ -860,7 +860,7 @@
   $("#schoolSearch")?.addEventListener("input",ev=>{
     clearTimeout(temporizadorBusquedaEscuelas);
     const termino=ev.target.value;
-    temporizadorBusquedaEscuelas=setTimeout(()=>dibujarEscuelas(termino),450);
+    temporizadorBusquedaEscuelas=setTimeout(()=>dibujarEscuelas(termino),300);
   });
 
   
