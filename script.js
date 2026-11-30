@@ -666,8 +666,9 @@
       Number.isFinite(Number(registro.centroide.lon))
       ? Number(registro.centroide.lat)+","+Number(registro.centroide.lon)
       : "";
-    const mapa = [registro.nombre, domicilio, localidad, departamento, provincia, "Argentina"]
-      .filter(Boolean).join(", ");
+    const mapa = domicilio
+      ? [registro.nombre, domicilio, localidad, departamento, provincia, "Argentina"].filter(Boolean).join(", ")
+      : coordenadas || [registro.nombre, departamento, provincia, "Argentina"].filter(Boolean).join(", ");
     return {
       id:"georef-"+String(registro.id),
       nombre:String(registro.nombre).trim(),
@@ -752,12 +753,11 @@
     const termino=String(filtro||"").trim();
     const numeroConsulta=++consultaEscuelasActual;
     if (!termino) {
-      const iniciales=escuelas.filter(e=>!e.fuente);
-      dibujarTarjetasEscuelas(iniciales);
-      const ayuda=document.createElement("p");
-      ayuda.className="tiny-note";
-      ayuda.textContent="Para encontrar colegios de cualquier provincia, escribí al menos 3 letras del nombre o del departamento. La búsqueda consulta el padrón educativo oficial de Argentina.";
-      lista.prepend(ayuda);
+      lista.replaceChildren();
+      const ayuda=document.createElement("div");
+      ayuda.className="empty-state";
+      ayuda.textContent="🔎 Escribí el nombre de un colegio o de un departamento para buscarlo en el padrón oficial de toda Argentina.";
+      lista.append(ayuda);
       return;
     }
     if (termino.length<3) {
@@ -772,14 +772,11 @@
     lista.innerHTML='<div class="empty-state">🔎 Buscando en el padrón oficial de todo el país…</div>';
     consultarPadronEscuelas(termino).then(resultados=>{
       if (numeroConsulta!==consultaEscuelasActual || $("#schoolSearch")?.value.trim()!==termino) return;
-      const locales=escuelas.filter(e=>!e.fuente&&normalizar(e.nombre+" "+e.direccion).includes(normalizar(termino)));
-      const combinados=[...locales,...resultados];
-      dibujarTarjetasEscuelas(combinados);
+      dibujarTarjetasEscuelas(resultados);
     }).catch(error=>{
       if (numeroConsulta!==consultaEscuelasActual) return;
       console.warn("No se pudo consultar el padrón educativo nacional.",error);
-      const locales=escuelas.filter(e=>normalizar(e.nombre+" "+e.direccion).includes(normalizar(termino)));
-      dibujarTarjetasEscuelas(locales);
+      dibujarTarjetasEscuelas([]);
       const aviso=document.createElement("p");
       aviso.className="tiny-note";
       aviso.textContent="No se pudo conectar con el padrón nacional. Revisá tu conexión e intentá de nuevo.";
