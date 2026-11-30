@@ -4,6 +4,7 @@
 
   const $ = s => document.querySelector(s);
   const STORAGE_KEY = "indiscretos_v2_data";
+  const PROFILE_NAME_KEY = "indiscretos_local_profile_name";
   const COLORES_PUBLICACION = new Set(["violeta","azul","verde","rosa","naranja"]);
   const imagenesPublicacionesCache = new Map();
   let observadorImagenes = null;
@@ -337,6 +338,7 @@
           fotosCargadas:Array.isArray(imagenCache)||Boolean(fotoPrecargada),
           tieneFoto,
           colorPublicacion:COLORES_PUBLICACION.has(contenido.colorPublicacion)?contenido.colorPublicacion:"violeta",
+          nombreVisible:typeof contenido.nombreVisible==="string"?contenido.nombreVisible.trim().slice(0,24):"",
           likes:likesPost.length,liked:likesPost.some(l=>l.user_id===usuario.id),
           comentarios:(comentariosPorPost.get(id)||[]).map(c=>{
             const likesComentario=likesPorComentario.get(String(c.id))||[];
@@ -371,7 +373,7 @@
       user_id:usuario.id,
       author_name:"Anónimo",
       title:titulo,
-      content:JSON.stringify({texto,poderTrueno:Boolean(estadoLogros.trueno),colorPublicacion:color}),
+      content:JSON.stringify({texto,poderTrueno:Boolean(estadoLogros.trueno),colorPublicacion:color,nombreVisible:nombrePerfilLocal()}),
       image_url:imagenesGuardadas,
       school_id:grupoId || null
     });
@@ -453,6 +455,60 @@
     }
     await cargarRemoto();
   }
+
+  function nombrePerfilLocal() {
+    try {
+      return String(localStorage.getItem(PROFILE_NAME_KEY) || "").trim().slice(0,24);
+    } catch (_) {
+      return "";
+    }
+  }
+
+  function actualizarPerfilLocal() {
+    const nombre = nombrePerfilLocal();
+    const avatar = $("#localProfileAvatar");
+    const saludo = $("#localProfileGreeting");
+    const estado = $("#localProfileStatus");
+    const campo = $("#localProfileName");
+    if (avatar) avatar.textContent = nombre ? nombre.charAt(0).toLocaleUpperCase("es-AR") : "🎭";
+    if (saludo) saludo.textContent = nombre ? "¡Hola, " + nombre + "!" : "Tu perfil local";
+    if (estado) estado.textContent = nombre ? "Tu apodo está guardado en este dispositivo." : "Todavía no elegiste un apodo.";
+    if (campo && campo.value !== nombre) campo.value = nombre;
+  }
+
+  $("#localProfileForm")?.addEventListener("submit", ev => {
+    ev.preventDefault();
+    const campo = $("#localProfileName");
+    const nombre = String(campo?.value || "").trim().slice(0,24);
+    if (!nombre) {
+      sonido("error");
+      avisar("Escribí un apodo o usá «Borrar apodo» para volver al anonimato.");
+      campo?.focus();
+      return;
+    }
+    try {
+      localStorage.setItem(PROFILE_NAME_KEY,nombre);
+      actualizarPerfilLocal();
+      sonido("publicar");
+      avisar("¡Apodo guardado en este dispositivo!");
+    } catch (_) {
+      sonido("error");
+      avisar("El navegador no permitió guardar el apodo. Revisá su configuración de almacenamiento.");
+    }
+  });
+
+  $("#clearLocalProfileName")?.addEventListener("click", () => {
+    try {
+      localStorage.removeItem(PROFILE_NAME_KEY);
+      if ($("#localProfileName")) $("#localProfileName").value = "";
+      actualizarPerfilLocal();
+      sonido("click");
+      avisar("Listo: tus próximas publicaciones volverán a ser anónimas.");
+    } catch (_) {
+      sonido("error");
+      avisar("No se pudo borrar el apodo guardado.");
+    }
+  });
 
   function crearMapa(e) {
     const a=document.createElement("a");
@@ -965,7 +1021,16 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     const identidad=document.createElement("div");
     const autor=document.createElement("div");
     autor.className="post-author";
-    autor.textContent=post.autorAlias ? "Publicado por @"+post.autorAlias : "Publicado por Anónimo";
+    const nombreVisible=String(post.nombreVisible||"").trim().slice(0,24);
+    if(nombreVisible){
+      autor.append("Publicado por ");
+      const placaNombre=document.createElement("span");
+      placaNombre.className="post-author-name post-author-name-"+colorPublicacion;
+      placaNombre.textContent=nombreVisible;
+      autor.append(placaNombre);
+    }else{
+      autor.textContent=post.autorAlias ? "Publicado por @"+post.autorAlias : "Publicado por Anónimo";
+    }
     const etiquetasAutor = document.createElement("span");
     etiquetasAutor.className="author-achievement-tags";
     etiquetasDeAutor(post.autorId).forEach(item=>{
@@ -2171,7 +2236,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     localStorage.setItem("indiscretos_feed_visitado","1");
     dibujarEscuelas();
     dibujarGrupo();
-    dibujarLogros();
+    actualizarPerfilLocal();
     actualizarGrupo();
     iniciarContador();
 

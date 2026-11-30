@@ -1359,3 +1359,44 @@ body.thunder-theme .achievement-card {
 .group-color-label { display:grid; gap:6px; margin:10px 0; color:var(--muted); font-size:12px; font-weight:800; }
 .group-post-color { width:100%; padding:10px 12px; border:1px solid var(--border); border-radius:9px; background:#17121f; color:var(--text); font:inherit; }
 .post-image-placeholder { min-height:42px; display:flex; align-items:center; gap:8px; margin-top:12px; padding:10px 12px; border:1px solid var(--border); border-radius:10px; color:var(--muted); background:#17121f; font-size:11px; }
+
+
+/* Perfil local: queda guardado en este navegador */
+.local-profile-card { display:grid; grid-template-columns:auto minmax(0,1fr); gap:14px 16px; align-items:center; }
+.local-profile-avatar {
+  display:grid; place-items:center; width:64px; height:64px;
+  border:2px solid var(--purple); border-radius:18px;
+  background:var(--panel-light); color:var(--yellow);
+  font-size:27px; font-weight:950; text-transform:uppercase;
+}
+.local-profile-summary { min-width:0; }
+.local-profile-summary h3 { margin:0 0 5px; overflow-wrap:anywhere; }
+.local-profile-summary p { margin:0; color:var(--muted); font-size:12px; }
+.local-profile-form { grid-column:1/-1; display:grid; gap:9px; margin-top:6px; }
+.local-profile-form label { color:var(--muted); font-size:12px; font-weight:800; }
+.local-profile-form input {
+  width:100%; min-width:0; padding:12px 13px;
+  border:1px solid var(--border); border-radius:9px;
+  background:#17121f; color:var(--text); font:inherit;
+}
+.local-profile-form .tiny-note { margin:0; }
+.local-profile-actions { display:flex; flex-wrap:wrap; gap:9px; }
+.local-profile-actions .primary-btn, .local-profile-actions .secondary-btn { margin:0; }
+.local-profile-notice { margin-top:14px; }
+
+/* El apodo contrasta automáticamente con el color de la publicación */
+.post-author-name {
+  display:inline-flex; align-items:center; max-width:100%;
+  padding:3px 9px; border:1px solid transparent; border-radius:999px;
+  font-size:11px; font-weight:950; line-height:1.35;
+  overflow-wrap:anywhere; vertical-align:middle; box-shadow:0 1px 4px #0005;
+}
+.post-author-name-violeta { color:#2b1b08; background:#ffe1a6; border-color:#fff0ca; }
+.post-author-name-azul { color:#08283b; background:#b9f1ff; border-color:#e2fbff; }
+.post-author-name-verde { color:#17351e; background:#d8f6b4; border-color:#efffdc; }
+.post-author-name-rosa { color:#4b1830; background:#ffe0ed; border-color:#fff2f7; }
+.post-author-name-naranja { color:#4a290b; background:#ffe3b7; border-color:#fff2d9; }
+
+@media(max-width:700px) {
+  .local-profile-actions .primary-btn, .local-profile-actions .secondary-btn { flex:1 1 100%; width:100%; }
+}

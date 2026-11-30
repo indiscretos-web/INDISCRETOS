@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://akrwawkfazuopkxxitzs.supabase.co" crossorigin>
   <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
   <title>Indiscretos</title>
-  <link rel="stylesheet" href="style.css?v=20261129-16">
+  <link rel="stylesheet" href="style.css?v=20261129-17">
 </head>
 <body>
   <!-- Pantalla de entrada automática. La imagen la vas a poner vos en img/ -->
@@ -30,6 +30,7 @@
         <button class="nav-btn" id="joinedSchoolNavButton" type="button" data-view="colegios">🏫 Mi colegio</button>
         <button class="nav-leave-btn" id="navLeaveGroupBtn" type="button">Salir del colegio</button>
       </div>
+      <button class="nav-btn" data-view="mi-usuario">👤 Mi usuario</button>
       <button class="nav-btn messages-nav-btn" id="messagesNavButton" data-view="mensajes"><span>💬 Mensajes</span><span class="message-count-badge hidden" id="messagesNavBadge" aria-label="0 mensajes sin leer">0</span></button>
     </nav>
 
@@ -118,6 +119,32 @@
         <div class="school-list" id="schoolList"></div>
       </section>
 
+      <!-- PERFIL LOCAL: se conserva en este navegador -->
+      <section class="view hidden" id="view-mi-usuario">
+        <div class="page-heading">
+          <span class="eyebrow">TU ESPACIO EN ESTE DISPOSITIVO</span>
+          <h2>👤 Mi usuario</h2>
+          <p>Elegí un apodo para tus próximas publicaciones. No necesitás crear una cuenta.</p>
+        </div>
+        <section class="card local-profile-card">
+          <div class="local-profile-avatar" id="localProfileAvatar" aria-hidden="true">🎭</div>
+          <div class="local-profile-summary">
+            <h3 id="localProfileGreeting">Tu perfil local</h3>
+            <p id="localProfileStatus">Todavía no elegiste un apodo.</p>
+          </div>
+          <form id="localProfileForm" class="local-profile-form">
+            <label for="localProfileName">Apodo para este celular o computadora</label>
+            <input id="localProfileName" type="text" maxlength="24" autocomplete="nickname" placeholder="Por ejemplo: Chispa">
+            <p class="tiny-note">La preferencia se guarda solo en este navegador. El apodo se mostrará públicamente en las nuevas publicaciones que hagas desde acá. Usá un apodo, no tu nombre real.</p>
+            <div class="local-profile-actions">
+              <button class="primary-btn" type="submit">Guardar apodo</button>
+              <button class="secondary-btn" id="clearLocalProfileName" type="button">Borrar apodo</button>
+            </div>
+          </form>
+        </section>
+        <div class="notice local-profile-notice">🔒 El apodo no se sincroniza como una cuenta ni identifica tu perfil en otros dispositivos. Al publicar, queda guardado dentro de esa publicación para que los demás puedan verlo. Las publicaciones anteriores no cambian.</div>
+      </section>
+
       <!-- MENSAJES PRIVADOS -->
       <section class="view hidden" id="view-mensajes">
         <div class="page-heading"><span class="eyebrow">CONVERSACIONES PRIVADAS</span><h2>💬 Mensajes privados</h2><p>Los mensajes desaparecen después de 30 minutos. Tus chats guardados permanecen en este navegador.</p></div>
@@ -161,6 +188,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=20261129-50"></script>
+  <script src="script.js?v=20261129-51"></script>
 </body>
 </html>
