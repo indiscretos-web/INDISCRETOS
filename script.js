@@ -717,7 +717,7 @@
     if (!lista) return;
     lista.replaceChildren();
     if (!resultados.length) {
-      lista.innerHTML='<div class="empty-state">🔎 No encontramos coincidencias en el padrón nacional. Probá con el nombre del colegio o la localidad.</div>';
+      lista.innerHTML='<div class="empty-state">🔎 No encontramos coincidencias en el padrón nacional. Probá con el nombre del colegio, departamento o provincia.</div>';
       return;
     }
     resultados.forEach(e=>{
@@ -798,7 +798,7 @@
       return;
     }
     if (termino.length<3) {
-      const locales=escuelas.filter(e=>normalizar(e.nombre+" "+e.direccion).includes(normalizar(termino)));
+      const locales=escuelas.filter(e=>e.fuente&&normalizar(e.nombre+" "+e.direccion).includes(normalizar(termino)));
       dibujarTarjetasEscuelas(locales);
       const ayuda=document.createElement("p");
       ayuda.className="tiny-note";
@@ -825,7 +825,7 @@
   $("#schoolSearch")?.addEventListener("input",ev=>{
     clearTimeout(temporizadorBusquedaEscuelas);
     const termino=ev.target.value;
-    temporizadorBusquedaEscuelas=setTimeout(()=>dibujarEscuelas(termino),280);
+    temporizadorBusquedaEscuelas=setTimeout(()=>dibujarEscuelas(termino),450);
   });
 
   
