@@ -681,33 +681,87 @@
     };
   }
 
+  function separarBusquedaEscuela(termino) {
+    const limpio=String(termino||"").trim().replace(/\\s+/g," ");
+    const partes=limpio.match(/^(.*?)\\s+(?:de|del|en|por|cerca de)\\s+(.+)$/i);
+    if (!partes || !partes[1].trim() || !partes[2].trim()) {
+      return {nombre:limpio,ubicacion:""};
+    }
+    return {nombre:partes[1].trim(),ubicacion:partes[2].trim()};
+  }
+
   async function consultarPadronEscuelas(termino,inicio=0) {
-    const crearUrl = (parametro) => {
+    const busqueda=separarBusquedaEscuela(termino);
+    const crearUrl = (filtros) => {
       const url = new URL(GEOREF_SCHOOLS_API);
-      url.searchParams.set(parametro,termino);
+      Object.entries(filtros).forEach(([clave,valor])=>{
+        if (valor) url.searchParams.set(clave,valor);
+      });
       url.searchParams.set("max","30");
       url.searchParams.set("inicio",String(inicio));
       url.searchParams.set("orden","nombre");
       url.searchParams.set("campos","estandar");
       return url.toString();
     };
-    const respuestas = await Promise.all([
-      fetch(crearUrl("nombre"),{headers:{Accept:"application/json"}}),
-      fetch(crearUrl("departamento"),{headers:{Accept:"application/json"}}),
-      fetch(crearUrl("provincia"),{headers:{Accept:"application/json"}})
-    ]);
+
+    // Si la persona escribe "secundaria normal de Quilmes", separar el nombre
+    // buscado de la localidad/departamento para no mandar toda la frase como nombre.
+    const filtros=busqueda.ubicacion
+      ? [
+          {nombre:busqueda.nombre,localidad:busqueda.ubicacion},
+          {nombre:busqueda.nombre,departamento:busqueda.ubicacion},
+          {nombre:busqueda.nombre},
+          {nombre:busqueda.nombre.split(/\\s+/).slice(-1)[0],localidad:busqueda.ubicacion},
+          {nombre:busqueda.nombre.split(/\\s+/).slice(-1)[0],departamento:busqueda.ubicacion}
+        ]
+      : [
+          {nombre:busqueda.nombre},
+          {departamento:busqueda.nombre},
+          {provincia:busqueda.nombre},
+          ...busqueda.nombre.split(/\\s+/).filter(p=>p.length>=4).map(p=>({nombre:p}))
+        ];
+
+    const unicosFiltros=[...new Map(filtros.map(f=>[JSON.stringify(f),f])).values()];
+    const respuestas=await Promise.all(unicosFiltros.map(f=>fetch(crearUrl(f),{headers:{Accept:"application/json"}})));
     for (const respuesta of respuestas) {
       if (!respuesta.ok) throw new Error("El padrón nacional no respondió correctamente.");
     }
-    const datosApi = await Promise.all(respuestas.map(respuesta=>respuesta.json()));
-    const registros = datosApi.flatMap(d=>Array.isArray(d.establecimientos_educativos)?d.establecimientos_educativos:[]);
-    const unicos = new Map();
+    const datosApi=await Promise.all(respuestas.map(respuesta=>respuesta.json()));
+    const registros=datosApi.flatMap(d=>Array.isArray(d.establecimientos_educativos)?d.establecimientos_educativos:[]);
+    const unicos=new Map();
     registros.forEach(registro=>{
       const escuela=normalizarEscuelaGeoref(registro);
       if (escuela) unicos.set(escuela.id,escuela);
     });
+
+    const nombreBuscado=normalizar(busqueda.nombre);
+    const ubicacionBuscada=normalizar(busqueda.ubicacion);
+    let resultados=[...unicos.values()];
+    if (ubicacionBuscada) {
+      const ubicados=resultados.filter(e=>
+        normalizar(e.direccion+" "+e.nombre).includes(ubicacionBuscada)
+      );
+      // Los filtros del padrón pueden devolver resultados con variantes del nombre
+      // de localidad; si no hay coincidencia textual, conservar los resultados
+      // que devolvió el filtro combinado para no ocultar escuelas válidas.
+      if (ubicados.length) resultados=ubicados;
+      resultados.sort((a,b)=>{
+        const puntuar=e=>{
+          const texto=normalizar(e.nombre);
+          return (texto.includes(nombreBuscado)?4:0)+
+            (normalizar(e.direccion).includes(ubicacionBuscada)?3:0)+
+            (texto.includes(ubicacionBuscada)?1:0);
+        };
+        return puntuar(b)-puntuar(a)||a.nombre.localeCompare(b.nombre,"es");
+      });
+    } else {
+      resultados.sort((a,b)=>{
+        const puntuar=e=>normalizar(e.nombre).includes(nombreBuscado)?2:0;
+        return puntuar(b)-puntuar(a)||a.nombre.localeCompare(b.nombre,"es");
+      });
+    }
     return {
-      escuelas:[...unicos.values()].sort((a,b)=>a.nombre.localeCompare(b.nombre,"es")),
+      escuelas:resultados,
       hayMas:datosApi.some(d=>Number(d.total||0)>inicio+30)
     };
   }
