@@ -780,7 +780,7 @@
           "&orden=nombre&campos=estandar";
         const datos=await pedirGeoref(url);
         const registros=Array.isArray(datos.establecimientos_educativos)?datos.establecimientos_educativos:[];
-        total=Number(datos.total)||registros.length;
+        total=Number(datos.cantidad)||registros.length;
         registros.forEach(registro=>{
           const escuela=normalizarEscuelaGeoref(registro);
           if(escuela) todas.push(escuela);
@@ -916,7 +916,7 @@
     const delDirectorio=escuelas.some(e=>
       e.provincia&&e.localidad&&normalizar(e.provincia)===normalizar(provincia.nombre)
     );
-    return Number(datos.total)>0||delDirectorio;
+    return Number(datos.cantidad)>0||delDirectorio;
   }
 
   async function cargarResumenProvincias() {
