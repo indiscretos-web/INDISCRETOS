@@ -715,7 +715,7 @@
     return respuesta.json();
   }
 
-  async function normalizarLocalidadesEscuelas(escuelasProvincia,estado) {
+  async function normalizarLocalidadesEscuelas(escuelasProvincia,estado,alRecibirLote) {
     const conDireccion=escuelasProvincia.filter(e=>e.direccion&&e.provincia&&e.departamento);
     let siguienteLote=0;
     let procesadas=0;
@@ -757,15 +757,36 @@
         });
         procesadas+=lote.length;
         if(estado) estado.textContent="Ubicando escuelas por localidad… "+procesadas+" / "+conDireccion.length;
+        const escuelasUbicadas=lote.filter(e=>e.localidad);
+        if(escuelasUbicadas.length&&typeof alRecibirLote==="function") alRecibirLote(escuelasUbicadas);
       }
     }
     await Promise.all(Array.from({length:Math.min(3,cantidadLotes)},()=>procesarLotes()));
     return escuelasProvincia.filter(e=>e.localidad);
   }
 
-  async function obtenerTodasLasEscuelasDeProvincia(provincia,estado) {
-    if(cacheEscuelasPorProvincia.has(provincia.nombre)) return cacheEscuelasPorProvincia.get(provincia.nombre);
-    if(cargasEscuelasPorProvincia.has(provincia.nombre)) return cargasEscuelasPorProvincia.get(provincia.nombre);
+  async function obtenerTodasLasEscuelasDeProvincia(provincia,estado,alRecibirLote) {
+    const emitirEscuelas=new Set();
+    const emitirLote=lote=>{
+      const nuevas=lote.filter(e=>{
+        const id=String(e.id);
+        if(emitirEscuelas.has(id)) return false;
+        emitirEscuelas.add(id);
+        return true;
+      });
+      if(nuevas.length&&typeof alRecibirLote==="function") alRecibirLote(nuevas);
+    };
+
+    if(cacheEscuelasPorProvincia.has(provincia.nombre)) {
+      const guardadas=cacheEscuelasPorProvincia.get(provincia.nombre);
+      emitirLote(guardadas);
+      return guardadas;
+    }
+    if(cargasEscuelasPorProvincia.has(provincia.nombre)) {
+      const existentes=await cargasEscuelasPorProvincia.get(provincia.nombre);
+      emitirLote(existentes);
+      return existentes;
+    }
 
     const promesa=(async()=>{
       const todas=[];
@@ -781,23 +802,22 @@
         const datos=await pedirGeoref(url);
         const registros=Array.isArray(datos.establecimientos_educativos)?datos.establecimientos_educativos:[];
         total=Number(datos.cantidad)||registros.length;
-        registros.forEach(registro=>{
-          const escuela=normalizarEscuelaGeoref(registro);
-          if(escuela) todas.push(escuela);
-        });
+        const pagina=registros.map(normalizarEscuelaGeoref).filter(Boolean);
+        const ubicadasPagina=await normalizarLocalidadesEscuelas(
+          pagina,estado,lote=>emitirLote(lote)
+        );
+        todas.push(...ubicadasPagina);
         inicio+=registros.length;
         if(!registros.length||inicio>=total) break;
       } while(inicio<total);
 
-      if(estado) estado.textContent="Ubicando escuelas por localidad…";
-      const ubicadas=await normalizarLocalidadesEscuelas(todas,estado);
       const combinadas=new Map();
       const clave=e=>[
         normalizar(e.nombre),
         normalizar(e.provincia),
         normalizar(e.localidad)
       ].join("|");
-      ubicadas.forEach(e=>combinadas.set(clave(e),e));
+      todas.forEach(e=>combinadas.set(clave(e),e));
 
       // Se incorporan solamente escuelas ya registradas localmente con ubicación explícita.
       escuelas.forEach(e=>{
@@ -816,6 +836,7 @@
         else if(escuelas[indice].referenciaManual&&!e.referenciaManual) escuelas[indice]=e;
       });
       cacheEscuelasPorProvincia.set(provincia.nombre,resultado);
+      emitirLote(resultado);
       return resultado;
     })();
 
@@ -832,6 +853,8 @@
     const ocupado=tieneGrupo()&&!actual;
     const tarjeta=document.createElement("article");
     tarjeta.className="school-card";
+    tarjeta.dataset.schoolId=String(e.id);
+    tarjeta.dataset.schoolName=String(e.nombre||"");
     const emoji=document.createElement("div");
     emoji.className="school-emoji";
     emoji.textContent="🏫";
@@ -860,18 +883,39 @@
     return tarjeta;
   }
 
-  function crearBloqueCiudad(nombre,listaEscuelas) {
-    const bloque=document.createElement("details");
-    bloque.className="school-city-block";
-    const titulo=document.createElement("summary");
-    titulo.textContent=nombre;
-    const contenido=document.createElement("div");
-    contenido.className="school-city-schools";
-    listaEscuelas
-      .sort((a,b)=>a.nombre.localeCompare(b.nombre,"es",{sensitivity:"base"}))
-      .forEach(e=>contenido.append(crearTarjetaEscuela(e)));
-    bloque.append(titulo,contenido);
-    return bloque;
+  function agregarEscuelasPorCiudad(contenido,listaEscuelas) {
+    listaEscuelas.forEach(escuela=>{
+      const ciudad=String(escuela.localidad||"").trim();
+      if(!ciudad) return;
+      const claveCiudad=normalizar(ciudad);
+      let bloque=[...contenido.children].find(e=>
+        e.classList.contains("school-city-block")&&e.dataset.cityKey===claveCiudad
+      );
+      if(!bloque){
+        bloque=document.createElement("details");
+        bloque.className="school-city-block";
+        bloque.dataset.cityKey=claveCiudad;
+        bloque.dataset.cityName=ciudad;
+        const titulo=document.createElement("summary");
+        titulo.textContent=ciudad;
+        const escuelasCiudad=document.createElement("div");
+        escuelasCiudad.className="school-city-schools";
+        bloque.append(titulo,escuelasCiudad);
+        const siguiente=[...contenido.children].find(e=>
+          e.classList.contains("school-city-block")&&
+          ciudad.localeCompare(e.dataset.cityName||"","es",{sensitivity:"base"})<0
+        );
+        contenido.insertBefore(bloque,siguiente||null);
+      }
+      const escuelasCiudad=bloque.querySelector(".school-city-schools");
+      const idEscuela=String(escuela.id);
+      if([...escuelasCiudad.children].some(e=>e.dataset.schoolId===idEscuela)) return;
+      const tarjeta=crearTarjetaEscuela(escuela);
+      const siguiente=[...escuelasCiudad.children].find(e=>
+        String(escuela.nombre||"").localeCompare(e.dataset.schoolName||"","es",{sensitivity:"base"})<0
+      );
+      escuelasCiudad.insertBefore(tarjeta,siguiente||null);
+    });
   }
 
   async function cargarContenidoProvincia(bloque,provincia) {
@@ -879,30 +923,35 @@
     const estado=bloque.querySelector(".school-province-status");
     if(bloque.dataset.loaded==="1"||bloque.dataset.loading==="1") return;
     bloque.dataset.loading="1";
-    estado.textContent="Cargando escuelas registradas…";
+    if(estado) estado.textContent="Cargando escuelas registradas…";
     try {
-      const escuelasProvincia=await obtenerTodasLasEscuelasDeProvincia(provincia,estado);
-      contenido.replaceChildren();
-      const ciudades=new Map();
-      escuelasProvincia.forEach(e=>{
-        const ciudad=String(e.localidad||"").trim();
-        if(!ciudad) return;
-        if(!ciudades.has(ciudad)) ciudades.set(ciudad,[]);
-        ciudades.get(ciudad).push(e);
-      });
-      [...ciudades.keys()]
-        .sort((a,b)=>a.localeCompare(b,"es",{sensitivity:"base"}))
-        .forEach(ciudad=>contenido.append(crearBloqueCiudad(ciudad,ciudades.get(ciudad))));
-      if(!contenido.childElementCount){
-        estado.textContent="No hay escuelas con localidad confirmada en el padrón para esta provincia.";
+      const escuelasLocales=escuelas.filter(e=>
+        e.provincia&&e.localidad&&normalizar(e.provincia)===normalizar(provincia.nombre)
+      );
+      agregarEscuelasPorCiudad(contenido,escuelasLocales);
+      const escuelasProvincia=await obtenerTodasLasEscuelasDeProvincia(
+        provincia,estado,lote=>{
+          agregarEscuelasPorCiudad(contenido,lote);
+          if(estado&&contenido.querySelector(".school-city-block")) estado.remove();
+        }
+      );
+      agregarEscuelasPorCiudad(contenido,escuelasProvincia);
+      const tieneCiudades=Boolean(contenido.querySelector(".school-city-block"));
+      if(!tieneCiudades){
+        if(estado){
+          estado.textContent="No hay escuelas con localidad confirmada en el padrón para esta provincia.";
+          if(!estado.isConnected) contenido.append(estado);
+        }
       }else{
-        estado.remove();
+        if(estado) estado.remove();
         bloque.dataset.loaded="1";
       }
     } catch(error) {
       console.error("No se pudo cargar el directorio de "+provincia.nombre+":",error);
-      contenido.replaceChildren();
-      estado.textContent="No se pudo cargar el padrón oficial. Cerrá y volvé a abrir esta provincia para reintentar.";
+      if(estado){
+        estado.textContent="No se pudieron cargar todas las escuelas. Las ciudades ya disponibles siguen habilitadas; cerrá y volvé a abrir la provincia para reintentar.";
+        if(!estado.isConnected) contenido.append(estado);
+      }
     } finally {
       bloque.dataset.loading="0";
     }
