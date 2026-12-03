@@ -40,8 +40,18 @@
       aliases:["Normal de Quilmes","Escuela Normal de Quilmes","Colegio Normal de Quilmes","Escuela Secundaria N.º 20 Normal de Quilmes"],
       referenciaManual:true
     },
-    { id:"ees-41", nombre:"EES N.º 41", direccion:"C. 24 3187", mapa:"C. 24 3187, Buenos Aires, Argentina" },
-    { id:"secundaria-38", nombre:"Escuela Secundaria N.º 38", direccion:"C. 9 3151", mapa:"C. 9 3151, Buenos Aires, Argentina" }
+    {
+      id:"ees-41",cue:"61900500",nombre:"ESCUELA DE EDUCACIÓN SECUNDARIA Nº41",
+      direccion:"24 E/ 131 A y 132 3147, Berazategui, Buenos Aires",
+      mapa:"Escuela de Educación Secundaria N° 41, 24 entre 131 A y 132 3147, Berazategui, Buenos Aires, Argentina",
+      provincia:"Buenos Aires",departamento:"Berazategui",localidad:"Berazategui"
+    },
+    {
+      id:"secundaria-38",cue:"61900700",nombre:"ESCUELA DE EDUCACIÓN SECUNDARIA Nº38",
+      direccion:"9 E/ 131 y 132 3155, Berazategui, Buenos Aires",
+      mapa:"Escuela de Educación Secundaria N° 38, 9 entre 131 y 132 3155, Berazategui, Buenos Aires, Argentina",
+      provincia:"Buenos Aires",departamento:"Berazategui",localidad:"Berazategui"
+    }
   ];
 
   function sonido(tipo = "click") {
@@ -669,6 +679,11 @@
   let cargaDirectorioProvincias = null;
   let revisionDirectorioEscuelas = 0;
 
+  const IDS_LOCALES_POR_CUE = {
+    "61900500":"ees-41",
+    "61900700":"secundaria-38"
+  };
+
   const ALIASES_ESCUELAS_POR_CUE = {
     "060761800":[
       "Normal de Quilmes",
@@ -681,6 +696,7 @@
   function normalizarEscuelaGeoref(registro) {
     if (!registro || !registro.id || !registro.nombre) return null;
     const codigo=String(registro.id);
+    const cue=codigo.slice(-8);
     const provincia=registro.provincia?.nombre||"";
     const departamento=registro.departamento?.nombre||"";
     const domicilio=String(registro.domicilio||"").trim();
@@ -696,7 +712,8 @@
     const mapa=[nombre,domicilio,departamento,provincia,"Argentina"]
       .filter(Boolean).join(", ");
     return {
-      id:"georef-"+codigo,
+      id:IDS_LOCALES_POR_CUE[cue]||"georef-"+codigo,
+      cue,
       nombre,
       direccion:domicilio||"Dirección no informada en el padrón oficial",
       mapa,
@@ -801,7 +818,7 @@
           "&orden=nombre&campos=estandar";
         const datos=await pedirGeoref(url);
         const registros=Array.isArray(datos.establecimientos_educativos)?datos.establecimientos_educativos:[];
-        total=Number(datos.cantidad)||registros.length;
+        total=Number(datos.total)||inicio+registros.length;
         const pagina=registros.map(normalizarEscuelaGeoref).filter(Boolean);
         const ubicadasPagina=await normalizarLocalidadesEscuelas(
           pagina,estado,lote=>emitirLote(lote)
@@ -812,11 +829,13 @@
       } while(inicio<total);
 
       const combinadas=new Map();
-      const clave=e=>[
-        normalizar(e.nombre),
-        normalizar(e.provincia),
-        normalizar(e.localidad)
-      ].join("|");
+      const clave=e=>e.cue
+        ?"cue:"+normalizar(e.cue)
+        :[
+          normalizar(e.nombre),
+          normalizar(e.provincia),
+          normalizar(e.localidad)
+        ].join("|");
       todas.forEach(e=>combinadas.set(clave(e),e));
 
       // Se incorporan solamente escuelas ya registradas localmente con ubicación explícita.
