@@ -442,7 +442,6 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 .page-heading { margin: 8px 0 22px; }
 .page-heading p { color: var(--muted); }
 
-.school-search { margin-bottom: 17px; }
 
 .school-national-banner {
   display: flex;
@@ -500,10 +499,44 @@ button:disabled { opacity: .45; cursor: not-allowed; }
     font-size: 22px;
   }
 }
-.school-search label { font-size: 13px; font-weight: 800; }
-.school-search input { margin-top: 8px; }
 
 .school-list { display: grid; gap: 12px; }
+.school-province-block,
+.school-city-block {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.school-province-block > summary,
+.school-city-block > summary {
+  cursor: pointer;
+  list-style-position: inside;
+  padding: 14px 16px;
+  color: var(--text);
+  font-weight: 800;
+}
+.school-province-block > summary {
+  background: var(--panel-light);
+  font-size: 15px;
+}
+.school-city-block > summary {
+  background: rgba(255,255,255,.025);
+  font-size: 13px;
+}
+.school-province-content {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+}
+.school-city-schools {
+  display: grid;
+  gap: 12px;
+  padding: 12px;
+}
+.school-province-status {
+  margin: 12px 14px;
+}
 
 .school-card {
   display: flex;

@@ -23,19 +23,19 @@
   const publicacionesTruenoEscuchadas = new Set();
 
   const escuelas = [
-    { id:"rivadavia", nombre:'Colegio N° 1 D.E. 3 "Bernardino Rivadavia"', direccion:"Av. San Juan 1545, Constitución, CABA", mapa:"Av. San Juan 1545, Constitución, Ciudad Autónoma de Buenos Aires, Argentina" },
-    { id:"sarmiento", nombre:'Colegio N° 2 D.E. 1 "Domingo Faustino Sarmiento"', direccion:"Libertad 1257, Retiro", mapa:"Libertad 1257, Retiro, Ciudad Autónoma de Buenos Aires, Argentina" },
-    { id:"moreno", nombre:'Colegio N° 3 D.E. 2 "Mariano Moreno"', direccion:"Av. Rivadavia 3577, Almagro", mapa:"Av. Rivadavia 3577, Almagro, Ciudad Autónoma de Buenos Aires, Argentina" },
-    { id:"avellaneda", nombre:'Colegio N° 4 D.E. 9 "Nicolás Avellaneda"', direccion:"El Salvador 5528, Palermo", mapa:"El Salvador 5528, Palermo, Ciudad Autónoma de Buenos Aires, Argentina" },
-    { id:"pueyrredon", nombre:'Colegio N° 7 D.E. 3 "Juan Martín de Pueyrredón"', direccion:"Chacabuco 922, San Telmo", mapa:"Chacabuco 922, San Telmo, Ciudad Autónoma de Buenos Aires, Argentina" },
-    { id:"roca", nombre:'Colegio N° 8 D.E. 10 "Julio A. Roca"', direccion:"Conesa 3142, Belgrano", mapa:"Conesa 3142, Belgrano, Ciudad Autónoma de Buenos Aires, Argentina" },
-    { id:"san-martin", nombre:'Colegio N° 10 D.E. 8 "José de San Martín"', direccion:"Av. Chiclana 4043, Balvanera", mapa:"Av. Chiclana 4043, Balvanera, Ciudad Autónoma de Buenos Aires, Argentina" },
-    { id:"espora", nombre:'Colegio N° 13 D.E. 18 "Cnel. de Marina Tomás Espora"', direccion:"Av. Álvarez Jonte 5075, Monte Castro", mapa:"Av. Álvarez Jonte 5075, Monte Castro, Ciudad Autónoma de Buenos Aires, Argentina" },
-    { id:"escuela-del-sol", nombre:"Escuela del Sol", direccion:"Calle 125 659, entre calles 6 y 7, Berazategui, Buenos Aires", mapa:"Escuela del Sol, Calle 125 659, entre calles 6 y 7, Berazategui, Buenos Aires, Argentina" },
+    { id:"rivadavia", nombre:'Colegio N° 1 D.E. 3 "Bernardino Rivadavia"', direccion:"Av. San Juan 1545, Constitución, CABA", mapa:"Av. San Juan 1545, Constitución, Ciudad Autónoma de Buenos Aires, Argentina", provincia:"Ciudad Autónoma de Buenos Aires", localidad:"Ciudad Autónoma de Buenos Aires" },
+    { id:"sarmiento", nombre:'Colegio N° 2 D.E. 1 "Domingo Faustino Sarmiento"', direccion:"Libertad 1257, Retiro", mapa:"Libertad 1257, Retiro, Ciudad Autónoma de Buenos Aires, Argentina", provincia:"Ciudad Autónoma de Buenos Aires", localidad:"Ciudad Autónoma de Buenos Aires" },
+    { id:"moreno", nombre:'Colegio N° 3 D.E. 2 "Mariano Moreno"', direccion:"Av. Rivadavia 3577, Almagro", mapa:"Av. Rivadavia 3577, Almagro, Ciudad Autónoma de Buenos Aires, Argentina", provincia:"Ciudad Autónoma de Buenos Aires", localidad:"Ciudad Autónoma de Buenos Aires" },
+    { id:"avellaneda", nombre:'Colegio N° 4 D.E. 9 "Nicolás Avellaneda"', direccion:"El Salvador 5528, Palermo", mapa:"El Salvador 5528, Palermo, Ciudad Autónoma de Buenos Aires, Argentina", provincia:"Ciudad Autónoma de Buenos Aires", localidad:"Ciudad Autónoma de Buenos Aires" },
+    { id:"pueyrredon", nombre:'Colegio N° 7 D.E. 3 "Juan Martín de Pueyrredón"', direccion:"Chacabuco 922, San Telmo", mapa:"Chacabuco 922, San Telmo, Ciudad Autónoma de Buenos Aires, Argentina", provincia:"Ciudad Autónoma de Buenos Aires", localidad:"Ciudad Autónoma de Buenos Aires" },
+    { id:"roca", nombre:'Colegio N° 8 D.E. 10 "Julio A. Roca"', direccion:"Conesa 3142, Belgrano", mapa:"Conesa 3142, Belgrano, Ciudad Autónoma de Buenos Aires, Argentina", provincia:"Ciudad Autónoma de Buenos Aires", localidad:"Ciudad Autónoma de Buenos Aires" },
+    { id:"san-martin", nombre:'Colegio N° 10 D.E. 8 "José de San Martín"', direccion:"Av. Chiclana 4043, Balvanera", mapa:"Av. Chiclana 4043, Balvanera, Ciudad Autónoma de Buenos Aires, Argentina", provincia:"Ciudad Autónoma de Buenos Aires", localidad:"Ciudad Autónoma de Buenos Aires" },
+    { id:"espora", nombre:'Colegio N° 13 D.E. 18 "Cnel. de Marina Tomás Espora"', direccion:"Av. Álvarez Jonte 5075, Monte Castro", mapa:"Av. Álvarez Jonte 5075, Monte Castro, Ciudad Autónoma de Buenos Aires, Argentina", provincia:"Ciudad Autónoma de Buenos Aires", localidad:"Ciudad Autónoma de Buenos Aires" },
+    { id:"escuela-del-sol", nombre:"Escuela del Sol", direccion:"Calle 125 659, entre calles 6 y 7, Berazategui, Buenos Aires", mapa:"Escuela del Sol, Calle 125 659, entre calles 6 y 7, Berazategui, Buenos Aires, Argentina", provincia:"Buenos Aires", localidad:"Berazategui" },
     {
       id:"georef-060761800",
       nombre:"Escuela de Educación Secundaria N.º 20 Almirante Guillermo Brown (ex Normal de Quilmes)",
-      direccion:"Calle Mitre, Quilmes Centro, Quilmes, Buenos Aires (número a confirmar)",
+      direccion:"Calle Mitre, Quilmes Centro, Quilmes, Buenos Aires (número a confirmar)", provincia:"Buenos Aires", localidad:"Quilmes",
       mapa:"Escuela de Educación Secundaria N.º 20 Almirante Guillermo Brown, ex Normal de Quilmes, calle Mitre, Quilmes Centro, Buenos Aires, Argentina",
       aliases:["Normal de Quilmes","Escuela Normal de Quilmes","Colegio Normal de Quilmes","Escuela Secundaria N.º 20 Normal de Quilmes"],
       referenciaManual:true
@@ -658,14 +658,16 @@
     salirGrupo(true);
   });
 
-  const GEOREF_SCHOOLS_API = "https://apis.datos.gob.ar/georef/api/v2.0/establecimientos-educativos";
-  let consultaEscuelasActual = 0;
-  let temporizadorBusquedaEscuelas = null;
-  let terminoBusquedaEscuelas = "";
-  const PAGINA_BUSQUEDA_ESCUELAS = 100;
-  const cacheConsultasPadronEscuelas = new Map();
-  let inicioBusquedaEscuelas = 0;
-  let resultadosBusquedaEscuelas = [];
+  const GEOREF_BASE = "https://apis.datos.gob.ar/georef/api/v2.0";
+  const GEOREF_SCHOOLS_API = GEOREF_BASE + "/establecimientos-educativos";
+  const GEOREF_ADDRESSES_API = GEOREF_BASE + "/direcciones";
+  const GEOREF_PROVINCES_API = GEOREF_BASE + "/provincias";
+  const MAX_ESCUELAS_POR_PAGINA = 5000;
+  const MAX_DIRECCIONES_POR_LOTE = 500;
+  const cacheEscuelasPorProvincia = new Map();
+  const cargasEscuelasPorProvincia = new Map();
+  let cargaDirectorioProvincias = null;
+  let revisionDirectorioEscuelas = 0;
 
   const ALIASES_ESCUELAS_POR_CUE = {
     "060761800":[
@@ -681,10 +683,7 @@
     const codigo=String(registro.id);
     const provincia=registro.provincia?.nombre||"";
     const departamento=registro.departamento?.nombre||"";
-    const localidad=registro.localidad?.nombre||registro.localidad_censal?.nombre||"";
-    const municipio=registro.municipio?.nombre||registro.gobierno_local?.nombre||"";
     const domicilio=String(registro.domicilio||"").trim();
-    const direccionPartes=[domicilio,localidad,departamento,municipio,provincia].filter(Boolean);
     const coordenadas=registro.centroide&&
       Number.isFinite(Number(registro.centroide.lat))&&
       Number.isFinite(Number(registro.centroide.lon))
@@ -694,301 +693,313 @@
     const nombre=codigo==="060761800"
       ?"Escuela de Educación Secundaria N.º 20 Almirante Guillermo Brown (ex Normal de Quilmes)"
       :String(registro.nombre).trim();
-    const mapa=[nombre,domicilio,localidad,departamento,municipio,provincia,"Argentina"]
+    const mapa=[nombre,domicilio,departamento,provincia,"Argentina"]
       .filter(Boolean).join(", ");
     return {
       id:"georef-"+codigo,
       nombre,
-      direccion:direccionPartes.join(", ")||"Dirección no informada en el padrón oficial",
-      mapa:domicilio?mapa:(coordenadas||mapa),
+      direccion:domicilio||"Dirección no informada en el padrón oficial",
+      mapa,
       coordenadas,
+      provincia,
+      departamento,
+      localidad:"",
       aliases,
       fuente:"Padrón Oficial / Georef"
     };
   }
 
-  function separarBusquedaEscuela(termino) {
-    const limpio=normalizar(termino)
-      .replace(/[^a-z0-9ñ,;\s]/g," ")
-      .replace(/\s+/g," ")
-      .trim();
-    const ignorar=new Set([
-      "de","del","la","las","el","los","en","por","para","y","a","cerca",
-      "entre","calle","calles","avenida","av","altura","numero","nro"
-    ]);
-    const normalizarPalabras=texto=>[...new Set(String(texto||"").split(/\s+/)
-      .filter(p=>p.length>=1&&!ignorar.has(p)))];
-    const segmentos=limpio.split(/[,;]+/).map(p=>p.trim()).filter(Boolean);
-    let nombreTexto=segmentos[0]||limpio;
-    let ubicacionTexto=segmentos.slice(1).join(" ");
-    let separadorEncontrado=false;
-
-    if(segmentos.length===1){
-      const tokens=limpio.split(" ");
-      for(let i=tokens.length-2;i>0;i--){
-        if(["de","en","por"].includes(tokens[i])){
-          nombreTexto=tokens.slice(0,i).join(" ");
-          ubicacionTexto=tokens.slice(i+1).join(" ");
-          separadorEncontrado=true;
-          break;
-        }
-      }
-    }
-    const palabras=normalizarPalabras(limpio);
-    const palabrasTexto=palabras.filter(p=>/[a-zñ]/.test(p));
-    const numeros=palabras.filter(p=>/^\d+$/.test(p));
-    const nombreFrase=nombreTexto.replace(/\b\d+\b/g," ").replace(/\s+/g," ").trim();
-    const ubicacionFrase=ubicacionTexto.replace(/\b\d+\b/g," ").replace(/\s+/g," ").trim();
-    const nombrePalabras=normalizarPalabras(nombreFrase);
-    const ubicacionPalabras=normalizarPalabras(ubicacionFrase);
-    return {
-      limpio,palabras,numeros,palabrasTexto,nombrePalabras,ubicacionPalabras,
-      nombreFrase,ubicacionFrase,separadorEncontrado
-    };
+  async function pedirGeoref(url,opciones) {
+    const respuesta=await fetch(url,opciones);
+    if(!respuesta.ok) throw new Error("El padrón oficial no respondió correctamente ("+respuesta.status+").");
+    return respuesta.json();
   }
 
-  function tokenEscuelaCoincide(token,texto) {
-    const palabras=normalizar(texto).replace(/[^a-z0-9ñ]+/g," ").split(/\s+/).filter(Boolean);
-    if(/^\d+$/.test(token)) return palabras.includes(token);
-    return palabras.some(p=>p.includes(token)||(token.length>=4&&token.includes(p)&&p.length>=3));
-  }
+  async function normalizarLocalidadesEscuelas(escuelasProvincia,estado) {
+    const conDireccion=escuelasProvincia.filter(e=>e.direccion&&e.provincia&&e.departamento);
+    let siguienteLote=0;
+    let procesadas=0;
+    const cantidadLotes=Math.ceil(conDireccion.length/MAX_DIRECCIONES_POR_LOTE);
 
-  async function consultarPadronEscuelas(termino,inicio=0) {
-    const busqueda=separarBusquedaEscuela(termino);
-    if(!busqueda.palabras.length) return {escuelas:[],hayMas:false};
-
-    const trabajos=new Map();
-    const crearUrl=filtros=>{
-      const url=new URL(GEOREF_SCHOOLS_API);
-      Object.entries(filtros).forEach(([campo,valor])=>{
-        if(valor) url.searchParams.set(campo,valor);
-      });
-      url.searchParams.set("max",String(PAGINA_BUSQUEDA_ESCUELAS));
-      url.searchParams.set("inicio",String(inicio));
-      url.searchParams.set("orden","nombre");
-      url.searchParams.set("campos","estandar");
-      return url.toString();
-    };
-    const agregarConsulta=(filtros)=>{
-      const url=crearUrl(filtros);
-      trabajos.set(url,url);
-    };
-
-    // Georef admite nombre, departamento y provincia; el domicilio se compara
-    // localmente porque no existe un filtro "domicilio" en este endpoint.
-    const nombreFrase=busqueda.nombreFrase;
-    if(nombreFrase) agregarConsulta({nombre:nombreFrase});
-    busqueda.nombrePalabras.slice(0,5).forEach(palabra=>{
-      agregarConsulta({nombre:palabra});
-    });
-
-    // Un filtro combinado prioriza las escuelas de una zona cuando se escribió
-    // algo como "secundaria normal de Quilmes" o "escuela sol, Berazategui".
-    if(nombreFrase&&busqueda.ubicacionFrase){
-      agregarConsulta({nombre:nombreFrase,departamento:busqueda.ubicacionFrase});
-      busqueda.nombrePalabras.slice(0,3).forEach(palabra=>{
-        agregarConsulta({nombre:palabra,departamento:busqueda.ubicacionFrase});
-      });
-    }
-
-    // También se prueba cada término como departamento: permite detectar la
-    // localidad aunque el usuario no haya escrito "en" o "de".
-    busqueda.palabrasTexto.slice(0,5).forEach(palabra=>{
-      agregarConsulta({departamento:palabra});
-    });
-
-    // "Normal de Quilmes" es el nombre histórico de la EES N.º 20
-    // Almirante Guillermo Brown. Consultar por CUE evita depender del alias
-    // histórico, que no siempre figura en el nombre oficial normalizado.
-    const consultaNormalQuilmes=
-      busqueda.palabras.includes("normal")&&busqueda.palabras.includes("quilmes");
-    if(consultaNormalQuilmes) agregarConsulta({id:"060761800"});
-
-    const provincias=[
-      "Buenos Aires","Catamarca","Chaco","Chubut","Ciudad Autónoma de Buenos Aires",
-      "Córdoba","Corrientes","Entre Ríos","Formosa","Jujuy","La Pampa","La Rioja",
-      "Mendoza","Misiones","Neuquén","Río Negro","Salta","San Juan","San Luis",
-      "Santa Cruz","Santa Fe","Santiago del Estero","Tierra del Fuego","Tucumán"
-    ];
-    const terminoNormalizado=normalizar(busqueda.limpio);
-    const provinciaEncontrada=provincias.find(p=>terminoNormalizado.includes(normalizar(p)));
-    if(provinciaEncontrada) agregarConsulta({provincia:provinciaEncontrada});
-
-    const pedirDatos=async url=>{
-      const cacheado=cacheConsultasPadronEscuelas.get(url);
-      if(cacheado&&Date.now()-cacheado.fecha<5*60*1000) return cacheado.datos;
-      const respuesta=await fetch(url,{headers:{Accept:"application/json"}});
-      if(!respuesta.ok) throw new Error("El padrón nacional no respondió correctamente.");
-      const datos=await respuesta.json();
-      cacheConsultasPadronEscuelas.set(url,{fecha:Date.now(),datos});
-      return datos;
-    };
-
-    const respuestas=await Promise.allSettled([...trabajos.keys()].map(pedirDatos));
-    const datosApi=respuestas.filter(r=>r.status==="fulfilled").map(r=>r.value);
-    if(!datosApi.length) throw new Error("No se pudo consultar el padrón nacional.");
-
-    const unicos=new Map();
-    datosApi.forEach(datos=>{
-      (Array.isArray(datos.establecimientos_educativos)?datos.establecimientos_educativos:[])
-        .forEach(registro=>{
-          const escuela=normalizarEscuelaGeoref(registro);
-          if(escuela) unicos.set(escuela.id,escuela);
+    async function procesarLotes() {
+      while(siguienteLote<cantidadLotes) {
+        const numeroLote=siguienteLote++;
+        const inicio=numeroLote*MAX_DIRECCIONES_POR_LOTE;
+        const lote=conDireccion.slice(inicio,inicio+MAX_DIRECCIONES_POR_LOTE);
+        const cuerpo={
+          direcciones:lote.map(e=>({
+            direccion:e.direccion,
+            provincia:e.provincia,
+            departamento:e.departamento,
+            max:1,
+            campos:"completo"
+          }))
+        };
+        const datos=await pedirGeoref(GEOREF_ADDRESSES_API,{
+          method:"POST",
+          headers:{"Content-Type":"application/json","Accept":"application/json"},
+          body:JSON.stringify(cuerpo)
         });
-    });
-
-    // Incluye las escuelas locales y las que ya se consultaron en esta sesión.
-    // Esto también permite buscar por una parte de la dirección sin repetir
-    // solicitudes cuando ese colegio ya apareció en una búsqueda anterior.
-    escuelas.forEach(escuela=>{
-      if(escuela&&escuela.id&&!unicos.has(String(escuela.id))) {
-        unicos.set(String(escuela.id),escuela);
+        const resultados=Array.isArray(datos.resultados)?datos.resultados:[];
+        resultados.forEach((grupo,indice)=>{
+          const posibles=Array.isArray(grupo?.direcciones)?grupo.direcciones:
+            (Array.isArray(grupo?.resultado?.direcciones)?grupo.resultado.direcciones:[]);
+          const direccion=posibles[0]||grupo?.resultado||grupo;
+          const localidad=direccion?.localidad_censal?.nombre||
+            direccion?.localidad?.nombre||"";
+          if(localidad) {
+            lote[indice].localidad=String(localidad).trim();
+            lote[indice].mapa=[
+              lote[indice].nombre,lote[indice].direccion,lote[indice].localidad,
+              lote[indice].departamento,lote[indice].provincia,"Argentina"
+            ].filter(Boolean).join(", ");
+          }
+        });
+        procesadas+=lote.length;
+        if(estado) estado.textContent="Ubicando escuelas por localidad… "+procesadas+" / "+conDireccion.length;
       }
-    });
-
-    const resultados=[...unicos.values()].map(escuela=>{
-      const textoNombre=[escuela.nombre,...(escuela.aliases||[])].join(" ");
-      const textoCompleto=[textoNombre,escuela.direccion].join(" ");
-      const nombre=busqueda.palabras.filter(p=>tokenEscuelaCoincide(p,textoNombre)).length;
-      const direccion=busqueda.palabras.filter(p=>tokenEscuelaCoincide(p,escuela.direccion)).length;
-      const combinado=busqueda.palabras.filter(p=>
-        tokenEscuelaCoincide(p,textoCompleto)
-      ).length;
-      const puntaje=nombre*100+direccion*35+(nombre===busqueda.nombrePalabras.length?25:0);
-      return {escuela,nombre,direccion,combinado,puntaje};
-    }).filter(item=>item.combinado===busqueda.palabras.length)
-      .sort((a,b)=>
-        b.puntaje-a.puntaje ||
-        a.escuela.nombre.localeCompare(b.escuela.nombre,"es")
-      );
-
-    return {
-      escuelas:resultados.map(item=>item.escuela),
-      hayMas:datosApi.some(datos=>Number(datos.total||0)>inicio+PAGINA_BUSQUEDA_ESCUELAS)
-    };
+    }
+    await Promise.all(Array.from({length:Math.min(3,cantidadLotes)},()=>procesarLotes()));
+    return escuelasProvincia.filter(e=>e.localidad);
   }
 
-    function dibujarTarjetasEscuelas(resultados,hayMas=false) {
-    const lista=$("#schoolList");
-    if (!lista) return;
-    lista.replaceChildren();
-    if (!resultados.length) {
-      lista.innerHTML='<div class="empty-state">🔎 No encontramos una coincidencia con todos esos datos. Probá con menos palabras o combiná el nombre con una calle o localidad.</div>';
-      return;
+  async function obtenerTodasLasEscuelasDeProvincia(provincia,estado) {
+    if(cacheEscuelasPorProvincia.has(provincia.nombre)) return cacheEscuelasPorProvincia.get(provincia.nombre);
+    if(cargasEscuelasPorProvincia.has(provincia.nombre)) return cargasEscuelasPorProvincia.get(provincia.nombre);
+
+    const promesa=(async()=>{
+      const todas=[];
+      let inicio=0;
+      let total=0;
+      do {
+        if(estado) estado.textContent="Cargando escuelas registradas…";
+        const url=GEOREF_SCHOOLS_API+
+          "?provincia="+encodeURIComponent(provincia.nombre)+
+          "&max="+MAX_ESCUELAS_POR_PAGINA+
+          "&inicio="+inicio+
+          "&orden=nombre&campos=estandar";
+        const datos=await pedirGeoref(url);
+        const registros=Array.isArray(datos.establecimientos_educativos)?datos.establecimientos_educativos:[];
+        total=Number(datos.total)||registros.length;
+        registros.forEach(registro=>{
+          const escuela=normalizarEscuelaGeoref(registro);
+          if(escuela) todas.push(escuela);
+        });
+        inicio+=registros.length;
+        if(!registros.length||inicio>=total) break;
+      } while(inicio<total);
+
+      if(estado) estado.textContent="Ubicando escuelas por localidad…";
+      const ubicadas=await normalizarLocalidadesEscuelas(todas,estado);
+      const combinadas=new Map();
+      const clave=e=>[
+        normalizar(e.nombre),
+        normalizar(e.provincia),
+        normalizar(e.localidad)
+      ].join("|");
+      ubicadas.forEach(e=>combinadas.set(clave(e),e));
+
+      // Se incorporan solamente escuelas ya registradas localmente con ubicación explícita.
+      escuelas.forEach(e=>{
+        if(!e.provincia||!e.localidad) return;
+        if(normalizar(e.provincia)!==normalizar(provincia.nombre)) return;
+        const k=clave(e);
+        if(!combinadas.has(k)) combinadas.set(k,e);
+      });
+
+      const resultado=[...combinadas.values()].sort((a,b)=>
+        a.nombre.localeCompare(b.nombre,"es",{sensitivity:"base"})
+      );
+      resultado.forEach(e=>{
+        const indice=escuelas.findIndex(local=>String(local.id)===String(e.id));
+        if(indice<0) escuelas.push(e);
+        else if(escuelas[indice].referenciaManual&&!e.referenciaManual) escuelas[indice]=e;
+      });
+      cacheEscuelasPorProvincia.set(provincia.nombre,resultado);
+      return resultado;
+    })();
+
+    cargasEscuelasPorProvincia.set(provincia.nombre,promesa);
+    try { return await promesa; }
+    finally { cargasEscuelasPorProvincia.delete(provincia.nombre); }
+  }
+
+  function crearTarjetaEscuela(e) {
+    const indiceLocal=escuelas.findIndex(local=>String(local.id)===String(e.id));
+    if(indiceLocal<0) escuelas.push(e);
+    else if(escuelas[indiceLocal].referenciaManual&&!e.referenciaManual) escuelas[indiceLocal]=e;
+    const actual=String(datos.grupoId||"")===String(e.id);
+    const ocupado=tieneGrupo()&&!actual;
+    const tarjeta=document.createElement("article");
+    tarjeta.className="school-card";
+    const emoji=document.createElement("div");
+    emoji.className="school-emoji";
+    emoji.textContent="🏫";
+    const info=document.createElement("div");
+    info.className="school-info";
+    const nombre=document.createElement("h3");
+    nombre.textContent=e.nombre;
+    const direccion=document.createElement("p");
+    direccion.textContent="📍 "+e.direccion;
+    const estado=document.createElement("p");
+    estado.textContent=actual?"✓ Estás unido a este colegio":ocupado?"Salí de tu colegio actual para cambiar.":"Unite para participar en este colegio.";
+    info.append(nombre,direccion,crearMapa(e),estado);
+    if(e.fuente){
+      const fuente=document.createElement("small");
+      fuente.className="tiny-note";
+      fuente.textContent="Datos del padrón educativo oficial.";
+      info.append(fuente);
     }
-    resultados.forEach(e=>{
-      const indiceLocal=escuelas.findIndex(local=>String(local.id)===String(e.id));
-      if(indiceLocal<0) escuelas.push(e);
-      else if(escuelas[indiceLocal].referenciaManual&&!e.referenciaManual) escuelas[indiceLocal]=e;
-      const actual=String(datos.grupoId||"")===String(e.id);
-      const ocupado=tieneGrupo()&&!actual;
-      const tarjeta=document.createElement("article");
-      tarjeta.className="school-card";
-      const emoji=document.createElement("div");
-      emoji.className="school-emoji";
-      emoji.textContent="🏫";
-      const info=document.createElement("div");
-      info.className="school-info";
-      const nombre=document.createElement("h3");
-      nombre.textContent=e.nombre;
-      const direccion=document.createElement("p");
-      direccion.textContent="📍 "+e.direccion;
-      const estado=document.createElement("p");
-      estado.textContent=actual?"✓ Estás unido a este colegio":ocupado?"Salí de tu colegio actual para cambiar.":"Unite para participar en este colegio.";
-      info.append(nombre,direccion,crearMapa(e),estado);
-      if (e.fuente) {
-        const fuente=document.createElement("small");
-        fuente.className="tiny-note";
-        fuente.textContent=e.referenciaManual
-          ?"Nombre histórico y referencia de ubicación contrastados; el número exacto de la calle debe confirmarse en Maps."
-          :"Datos del padrón educativo oficial. La ubicación de Maps se abre usando el nombre y domicilio registrados.";
-        info.append(fuente);
+    const boton=document.createElement("button");
+    boton.className=actual?"secondary-btn":"primary-btn";
+    boton.textContent=actual?"Salir del colegio":"Entrar";
+    boton.disabled=ocupado;
+    if(actual) boton.addEventListener("click",()=>salirGrupo(true));
+    else if(!ocupado) boton.addEventListener("click",()=>entrarGrupo(e.id));
+    tarjeta.append(emoji,info,boton);
+    return tarjeta;
+  }
+
+  function crearBloqueCiudad(nombre,listaEscuelas) {
+    const bloque=document.createElement("details");
+    bloque.className="school-city-block";
+    const titulo=document.createElement("summary");
+    titulo.textContent=nombre;
+    const contenido=document.createElement("div");
+    contenido.className="school-city-schools";
+    listaEscuelas
+      .sort((a,b)=>a.nombre.localeCompare(b.nombre,"es",{sensitivity:"base"}))
+      .forEach(e=>contenido.append(crearTarjetaEscuela(e)));
+    bloque.append(titulo,contenido);
+    return bloque;
+  }
+
+  async function cargarContenidoProvincia(bloque,provincia) {
+    const contenido=bloque.querySelector(".school-province-content");
+    const estado=bloque.querySelector(".school-province-status");
+    if(bloque.dataset.loaded==="1"||bloque.dataset.loading==="1") return;
+    bloque.dataset.loading="1";
+    estado.textContent="Cargando escuelas registradas…";
+    try {
+      const escuelasProvincia=await obtenerTodasLasEscuelasDeProvincia(provincia,estado);
+      contenido.replaceChildren();
+      const ciudades=new Map();
+      escuelasProvincia.forEach(e=>{
+        const ciudad=String(e.localidad||"").trim();
+        if(!ciudad) return;
+        if(!ciudades.has(ciudad)) ciudades.set(ciudad,[]);
+        ciudades.get(ciudad).push(e);
+      });
+      [...ciudades.keys()]
+        .sort((a,b)=>a.localeCompare(b,"es",{sensitivity:"base"}))
+        .forEach(ciudad=>contenido.append(crearBloqueCiudad(ciudad,ciudades.get(ciudad))));
+      if(!contenido.childElementCount){
+        estado.textContent="No hay escuelas con localidad confirmada en el padrón para esta provincia.";
+      }else{
+        estado.remove();
+        bloque.dataset.loaded="1";
       }
-      const boton=document.createElement("button");
-      boton.className=actual?"secondary-btn":"primary-btn";
-      boton.textContent=actual?"Salir del colegio":"Entrar";
-      boton.disabled=ocupado;
-      if (actual) boton.addEventListener("click",()=>salirGrupo(true));
-      else if (!ocupado) boton.addEventListener("click",()=>entrarGrupo(e.id));
-      tarjeta.append(emoji,info,boton);
-      lista.append(tarjeta);
-    });
-    if (hayMas) {
-      const mas=document.createElement("button");
-      mas.type="button";
-      mas.className="secondary-btn";
-      mas.textContent="Mostrar más colegios";
-      mas.addEventListener("click",async()=>{
-        mas.disabled=true;
-        mas.textContent="Cargando…";
-        const siguiente=inicioBusquedaEscuelas+PAGINA_BUSQUEDA_ESCUELAS;
-        const consulta=consultaEscuelasActual;
-        try {
-          const pagina=await consultarPadronEscuelas(terminoBusquedaEscuelas,siguiente);
-          if (consulta!==consultaEscuelasActual) return;
-          inicioBusquedaEscuelas=siguiente;
-          const combinados=new Map(resultadosBusquedaEscuelas.map(e=>[e.id,e]));
-          pagina.escuelas.forEach(e=>combinados.set(e.id,e));
-          resultadosBusquedaEscuelas=[...combinados.values()];
-          dibujarTarjetasEscuelas(resultadosBusquedaEscuelas,pagina.hayMas);
-        } catch(error) {
-          console.warn("No se pudo cargar la siguiente página del padrón.",error);
-          mas.disabled=false;
-          mas.textContent="Reintentar";
+    } catch(error) {
+      console.error("No se pudo cargar el directorio de "+provincia.nombre+":",error);
+      contenido.replaceChildren();
+      estado.textContent="No se pudo cargar el padrón oficial. Cerrá y volvé a abrir esta provincia para reintentar.";
+    } finally {
+      bloque.dataset.loading="0";
+    }
+  }
+
+  async function consultarCantidadEscuelasProvincia(provincia) {
+    const url=GEOREF_SCHOOLS_API+
+      "?provincia="+encodeURIComponent(provincia.nombre)+
+      "&max=1&campos=id";
+    const datos=await pedirGeoref(url);
+    const delDirectorio=escuelas.some(e=>
+      e.provincia&&e.localidad&&normalizar(e.provincia)===normalizar(provincia.nombre)
+    );
+    return Number(datos.total)>0||delDirectorio;
+  }
+
+  async function cargarResumenProvincias() {
+    if(cargaDirectorioProvincias) return cargaDirectorioProvincias;
+    cargaDirectorioProvincias=(async()=>{
+      const datos=await pedirGeoref(GEOREF_PROVINCES_API+"?max=100&orden=nombre&campos=nombre");
+      const provincias=Array.isArray(datos.provincias)?datos.provincias:[];
+      const activas=[];
+      let siguiente=0;
+      const resultados=new Array(provincias.length);
+      async function revisar() {
+        while(siguiente<provincias.length) {
+          const indice=siguiente++;
+          const provincia=provincias[indice];
+          try {
+            resultados[indice]=await consultarCantidadEscuelasProvincia(provincia)?provincia:null;
+          } catch(error) {
+            console.warn("No se pudo comprobar la provincia "+provincia.nombre,error);
+            resultados[indice]=null;
+          }
+        }
+      }
+      await Promise.all(Array.from({length:Math.min(4,provincias.length)},()=>revisar()));
+      resultados.forEach(p=>{if(p)activas.push(p);});
+      escuelas.forEach(e=>{
+        if(!e.provincia||!e.localidad) return;
+        if(!activas.some(p=>normalizar(p.nombre)===normalizar(e.provincia))){
+          activas.push({nombre:e.provincia});
         }
       });
-      lista.append(mas);
-    }
+      return activas.sort((a,b)=>a.nombre.localeCompare(b.nombre,"es",{sensitivity:"base"}));
+    })();
+    try { return await cargaDirectorioProvincias; }
+    finally { cargaDirectorioProvincias=null; }
   }
 
-  function dibujarEscuelas(filtro = $("#schoolSearch")?.value || "") {
+  function dibujarEscuelas() {
     const lista=$("#schoolList");
-    if (!lista) return;
-    const termino=String(filtro||"").trim();
-    const numeroConsulta=++consultaEscuelasActual;
-    terminoBusquedaEscuelas=termino;
-    inicioBusquedaEscuelas=0;
-    resultadosBusquedaEscuelas=[];
-    if (!termino) {
+    if(!lista) return;
+    const revision=++revisionDirectorioEscuelas;
+    lista.replaceChildren();
+    const carga=document.createElement("div");
+    carga.className="empty-state";
+    carga.textContent="Cargando provincias…";
+    lista.append(carga);
+
+    cargarResumenProvincias().then(provincias=>{
+      if(revision!==revisionDirectorioEscuelas) return;
       lista.replaceChildren();
-      const ayuda=document.createElement("div");
-      ayuda.className="empty-state";
-      ayuda.textContent="🔎 Buscá por nombre, número de calle, localidad, departamento o provincia. Podés combinar datos, por ejemplo: «escuela sol 125».";
-      lista.append(ayuda);
-      return;
-    }
-    if (separarBusquedaEscuela(termino).limpio.replace(/\s/g,"").length<2) {
-      const locales=escuelas.filter(e=>e.fuente&&normalizar(e.nombre+" "+e.direccion).includes(normalizar(termino)));
-      dibujarTarjetasEscuelas(locales);
-      const ayuda=document.createElement("p");
-      ayuda.className="tiny-note";
-      ayuda.textContent="Escribí al menos 3 letras para buscar en el padrón nacional.";
-      lista.prepend(ayuda);
-      return;
-    }
-    lista.innerHTML='<div class="empty-state">🔎 Buscando en el padrón oficial de todo el país…</div>';
-    consultarPadronEscuelas(termino,0).then(pagina=>{
-      if (numeroConsulta!==consultaEscuelasActual || $("#schoolSearch")?.value.trim()!==termino) return;
-      resultadosBusquedaEscuelas=pagina.escuelas;
-      dibujarTarjetasEscuelas(resultadosBusquedaEscuelas,pagina.hayMas);
+      provincias.forEach(provincia=>{
+        const bloque=document.createElement("details");
+        bloque.className="school-province-block";
+        const titulo=document.createElement("summary");
+        titulo.textContent=provincia.nombre;
+        const contenido=document.createElement("div");
+        contenido.className="school-province-content";
+        const estado=document.createElement("p");
+        estado.className="school-province-status tiny-note";
+        estado.textContent="Abrí la provincia para ver sus ciudades y escuelas.";
+        contenido.append(estado);
+        bloque.append(titulo,contenido);
+        bloque.addEventListener("toggle",()=>{
+          if(bloque.open) cargarContenidoProvincia(bloque,provincia);
+        });
+        lista.append(bloque);
+      });
+      if(!lista.childElementCount){
+        const vacio=document.createElement("div");
+        vacio.className="empty-state";
+        vacio.textContent="No hay provincias con escuelas registradas.";
+        lista.append(vacio);
+      }
     }).catch(error=>{
-      if (numeroConsulta!==consultaEscuelasActual) return;
-      console.warn("No se pudo consultar el padrón educativo nacional.",error);
-      dibujarTarjetasEscuelas([]);
-      const aviso=document.createElement("p");
-      aviso.className="tiny-note";
-      aviso.textContent="No se pudo conectar con el padrón nacional. Revisá tu conexión e intentá de nuevo.";
-      lista.prepend(aviso);
+      if(revision!==revisionDirectorioEscuelas) return;
+      console.error("No se pudo cargar el directorio de provincias:",error);
+      lista.replaceChildren();
+      const aviso=document.createElement("div");
+      aviso.className="empty-state";
+      aviso.textContent="No se pudo consultar el padrón oficial. Revisá tu conexión e intentá de nuevo.";
+      lista.append(aviso);
     });
   }
 
-  $("#schoolSearch")?.addEventListener("input",ev=>{
-    clearTimeout(temporizadorBusquedaEscuelas);
-    const termino=ev.target.value;
-    temporizadorBusquedaEscuelas=setTimeout(()=>dibujarEscuelas(termino),300);
-  });
-
-  
 if ($("#postForm") && $("#postText") && !$("#postTitle")) {
   const tituloInput = document.createElement("input");
   tituloInput.id = "postTitle";
