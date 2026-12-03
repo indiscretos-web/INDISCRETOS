@@ -994,7 +994,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
   tituloInput.id = "postTitle";
   tituloInput.type = "text";
   tituloInput.maxLength = 90;
-  tituloInput.placeholder = "Poné un título que llame la atención...";
+  tituloInput.placeholder = "Título (opcional) para tu publicación...";
   tituloInput.setAttribute("aria-label", "Título de la publicación");
   tituloInput.className = "post-title-input";
 
@@ -1052,13 +1052,9 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
       pedirColegio();
       return;
     }
-    const titulo=$("#postTitle").value.trim();
+    const tituloInput=$("#postTitle");
+    const titulo=tituloInput?.value?.trim() || "";
     const texto=$("#postText").value.trim();
-
-    if (!titulo) {
-      sonido("error"); avisar("Poné un título para tu publicación.");
-      $("#postTitle").focus(); return;
-    }
     if (!texto&&!fotosSeleccionadas.length) {
       sonido("error"); avisar("Escribí algo o agregá una foto."); return;
     }
@@ -1067,7 +1063,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     $("#publishBtn").disabled=true;
     try {
       await publicarRemoto({titulo,texto,fotos:fotosSeleccionadas.map(foto=>foto.src),colorPublicacion,grupoId:datos.grupoId});
-      $("#postTitle").value="";
+      if (tituloInput) tituloInput.value="";
       $("#postText").value="";
       $("#charCount").textContent="0/1000";
       limpiarFotosSeleccionadas();
@@ -1076,9 +1072,10 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
       sonido("publicar");
       avisar("¡Publicación compartida con todos! 💬");
     } catch (error) {
-      console.error(error);
+      console.error("Error al publicar:",error);
       sonido("error");
-      avisar("No se pudo publicar. Revisá Supabase y sus políticas.");
+      const detalle=[error?.code,error?.message,error?.details,error?.hint].filter(Boolean).join(" — ");
+      avisar(detalle ? "No se pudo publicar: "+detalle.slice(0,150) : "No se pudo publicar. Revisá tu conexión e intentá de nuevo.");
     } finally {
       $("#publishBtn").disabled=false;
     }
