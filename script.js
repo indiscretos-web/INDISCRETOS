@@ -327,6 +327,14 @@
           const perfiles = await db.from("chat_profiles").select("user_id,alias,display_name").in("user_id", idsAutores);
           if (perfiles.error) throw perfiles.error;
           (perfiles.data || []).forEach(perfil => { perfilPorUsuario[perfil.user_id] = perfil; });
+          const perfilPropio = perfilPorUsuario[usuario?.id];
+          if (perfilPropio?.display_name) {
+            try { localStorage.setItem(PROFILE_NAME_KEY,perfilPropio.display_name); } catch (_) {}
+            actualizarPerfilLocal();
+          } else if (nombrePerfilLocal()) {
+            // Migrar el apodo local existente al perfil remoto de esta misma identidad.
+            await guardarNombrePerfilRemoto(nombrePerfilLocal());
+          }
         } catch (errorAlias) {
           console.warn("No se pudieron cargar los alias; se mostrarán autores anónimos.", errorAlias);
         }
@@ -583,7 +591,7 @@
     const campo = $("#localProfileName");
     if (avatar) {const foto=fotoPerfilLocal();if(foto){avatar.textContent="";const img=document.createElement("img");img.src=foto;img.alt="Tu foto de perfil";avatar.append(img);}else avatar.textContent=nombre?nombre.charAt(0).toLocaleUpperCase("es-AR"):"🎭";}
     if (saludo) saludo.textContent = nombre ? "¡Hola, " + nombre + "!" : "Tu perfil local";
-    if (estado) estado.textContent = nombre ? "Tu apodo está guardado en este dispositivo." : "Todavía no elegiste un apodo.";
+    if (estado) estado.textContent = nombre ? "Tu apodo está guardado en tu perfil de Indiscretos." : "Todavía no elegiste un apodo.";
     if (campo && campo.value !== nombre) campo.value = nombre;
   }
 
@@ -604,7 +612,7 @@
       localStorage.setItem(PROFILE_NAME_KEY,nombre);
       actualizarPerfilLocal();
       sonido("publicar");
-      avisar("¡Apodo guardado y sincronizado con tu cuenta!");
+      avisar("¡Apodo guardado en tu perfil de Indiscretos!");
       await cargarRemoto();
     } catch (error) {
       console.error("No se pudo sincronizar el apodo:",error);
