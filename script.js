@@ -1231,6 +1231,14 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     return d.toLocaleString("es-AR",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"});
   }
 
+  function fechaPublicacion(fecha) {
+    const d=new Date(fecha);
+    if(Number.isNaN(d.getTime()))return "Fecha no disponible";
+    const dia=d.toLocaleDateString("es-AR",{day:"2-digit",month:"2-digit",year:"numeric",timeZone:"America/Argentina/Buenos_Aires"});
+    const hora=d.toLocaleTimeString("es-AR",{hour:"2-digit",minute:"2-digit",hour12:false,timeZone:"America/Argentina/Buenos_Aires"});
+    return `📅 Publicado el ${dia} · ${hora} hs`;
+  }
+
   function misPublicaciones() {
     return datos.posts.filter(p=>p.autorId && usuario && p.autorId===usuario.id);
   }
@@ -1467,7 +1475,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     }
     const fecha=document.createElement("div");
     fecha.className="post-meta";
-    fecha.textContent=fechaBonita(post.creado);
+    fecha.textContent=fechaPublicacion(post.creado);
     const etiqueta=document.createElement("div");
     etiqueta.className="school-tag";
     const nombreColegio=post.nombreColegio||e?.nombre||"";
