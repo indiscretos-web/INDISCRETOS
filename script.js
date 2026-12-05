@@ -374,7 +374,7 @@
           likes:likesPost.length,liked:likesPost.some(l=>l.user_id===usuario.id),
           comentarios:(comentariosPorPost.get(id)||[]).map(c=>{
             const likesComentario=likesPorComentario.get(String(c.id))||[];
-            return {...c,autorAlias:aliasPorUsuario[c.user_id]||null,likes:likesComentario.length,liked:likesComentario.some(l=>l.user_id===usuario.id)};
+            return {...c,autorAlias:(String(c.user_id)===String(usuario?.id)&&nombrePerfilLocal())||aliasPorUsuario[c.user_id]||null,likes:likesComentario.length,liked:likesComentario.some(l=>l.user_id===usuario.id)};
           }),
           creado:p.created_at
         };
