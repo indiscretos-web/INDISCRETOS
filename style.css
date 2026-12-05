@@ -1468,3 +1468,16 @@ body.thunder-theme .achievement-card {
 .composer-toggle-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
 #postComposerCard.hidden { display: none !important; }
 @media (max-width: 700px) { .composer-toggle-btn { width: 100%; } }
+
+
+/* Notificaciones, foto de perfil y carga progresiva */
+.notification-nav-btn { display:flex; align-items:center; gap:8px; }
+.notification-badge { display:inline-flex; align-items:center; justify-content:center; min-width:19px; height:19px; padding:0 5px; border-radius:999px; background:#f05b78; color:#fff; font-size:10px; font-weight:900; }
+.notifications-list { display:grid; gap:9px; }
+.notification-item { display:flex; flex-direction:column; align-items:flex-start; gap:5px; width:100%; padding:13px 15px; border:1px solid var(--border); border-radius:12px; background:var(--panel); color:var(--text); text-align:left; cursor:pointer; }
+.notification-item.unread { border-color:var(--purple); background:var(--panel-light); }
+.notification-item small { color:var(--muted); font-size:11px; }
+.notification-text { font-size:13px; font-weight:750; }
+.feed-load-sentinel { display:flex; justify-content:center; padding:14px; color:var(--muted); font-size:12px; }
+.local-profile-avatar img { width:100%; height:100%; object-fit:cover; border-radius:16px; }
+.anonymous-avatar img { display:block; width:100%; height:100%; object-fit:cover; border-radius:inherit; }
