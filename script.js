@@ -318,14 +318,15 @@
       // Buscar los alias configurados para autores de publicaciones, comentarios y respuestas.
       const idsAutores = [...new Set([
         ...remotos.map(p=>p.user_id),
-        ...comentarios.map(c=>c.user_id)
+        ...comentarios.map(c=>c.user_id),
+        usuario?.id
       ].filter(Boolean))];
-      const aliasPorUsuario = Object.create(null);
+      const perfilPorUsuario = Object.create(null);
       if (idsAutores.length) {
         try {
-          const perfiles = await db.from("chat_profiles").select("user_id,alias").in("user_id", idsAutores);
+          const perfiles = await db.from("chat_profiles").select("user_id,alias,display_name").in("user_id", idsAutores);
           if (perfiles.error) throw perfiles.error;
-          (perfiles.data || []).forEach(perfil => { aliasPorUsuario[perfil.user_id] = perfil.alias; });
+          (perfiles.data || []).forEach(perfil => { perfilPorUsuario[perfil.user_id] = perfil; });
         } catch (errorAlias) {
           console.warn("No se pudieron cargar los alias; se mostrarán autores anónimos.", errorAlias);
         }
@@ -361,7 +362,7 @@
         const fotosCargadas=Array.isArray(imagenCache)?imagenCache:(fotoPrecargada?normalizarFotos(fotoPrecargada):[]);
         const tieneFoto=Array.isArray(imagenCache)?imagenCache.length>0:(fotoPrecargada?normalizarFotos(fotoPrecargada).length>0:idsConFoto.has(id));
         return {
-          id:p.id,autorId:p.user_id||null,autorAlias:aliasPorUsuario[p.user_id]||null,
+          id:p.id,autorId:p.user_id||null,autorAlias:perfilPorUsuario[p.user_id]?.display_name||perfilPorUsuario[p.user_id]?.alias||null,
           grupoId:p.school_id||null,tipo:p.school_id?"grupo":"publico",
           nombreColegio: contenido.nombreColegio || escuelaPorId(p.school_id)?.nombre || "",
           titulo:p.title||contenido.titulo||"",texto:contenido.texto??p.content??"",
@@ -369,12 +370,12 @@
           foto:fotoPrecargada||"",fotos:fotosCargadas,
           fotosCargadas:Array.isArray(imagenCache)||Boolean(fotoPrecargada),
           tieneFoto,
-          nombreVisible:typeof contenido.nombreVisible==="string"?contenido.nombreVisible.trim().slice(0,24):"",
+          nombreVisible:perfilPorUsuario[p.user_id]?.display_name|| (typeof contenido.nombreVisible==="string"?contenido.nombreVisible.trim().slice(0,24):""),
           fotoPerfil:typeof contenido.fotoPerfil==="string"?contenido.fotoPerfil:"",
           likes:likesPost.length,liked:likesPost.some(l=>l.user_id===usuario.id),
           comentarios:(comentariosPorPost.get(id)||[]).map(c=>{
             const likesComentario=likesPorComentario.get(String(c.id))||[];
-            return {...c,autorAlias:(String(c.user_id)===String(usuario?.id)&&nombrePerfilLocal())||aliasPorUsuario[c.user_id]||null,likes:likesComentario.length,liked:likesComentario.some(l=>l.user_id===usuario.id)};
+            return {...c,autorAlias:perfilPorUsuario[c.user_id]?.display_name||((String(c.user_id)===String(usuario?.id)&&nombrePerfilLocal())||perfilPorUsuario[c.user_id]?.alias||null),likes:likesComentario.length,liked:likesComentario.some(l=>l.user_id===usuario.id)};
           }),
           creado:p.created_at
         };
@@ -548,6 +549,32 @@
     }
   }
 
+  async function guardarNombrePerfilRemoto(nombre) {
+    await conectar();
+    if (!usuario?.id) throw new Error("No se pudo identificar tu sesión. Recargá la página e intentá de nuevo.");
+    const actual = await db.from("chat_profiles")
+      .select("user_id,alias,display_name").eq("user_id",usuario.id).maybeSingle();
+    if (actual.error) throw actual.error;
+    if (actual.data) {
+      const cambio = await db.from("chat_profiles")
+        .update({display_name:nombre}).eq("user_id",usuario.id);
+      if (cambio.error) throw cambio.error;
+      return;
+    }
+    const caracteres = "abcdefghjkmnpqrstuvwxyz23456789";
+    let ultimoError = null;
+    for (let intento=0; intento<8; intento++) {
+      let alias = "chat";
+      for (let i=0;i<4;i++) alias += caracteres[Math.floor(Math.random()*caracteres.length)];
+      const alta = await db.from("chat_profiles")
+        .insert({user_id:usuario.id,alias,display_name:nombre});
+      if (!alta.error) return;
+      ultimoError = alta.error;
+      if (alta.error.code !== "23505") break;
+    }
+    throw ultimoError || new Error("No se pudo crear el perfil sincronizado.");
+  }
+
   function actualizarPerfilLocal() {
     const nombre = nombrePerfilLocal();
     const avatar = $("#localProfileAvatar");
@@ -560,7 +587,7 @@
     if (campo && campo.value !== nombre) campo.value = nombre;
   }
 
-  $("#localProfileForm")?.addEventListener("submit", ev => {
+  $("#localProfileForm")?.addEventListener("submit", async ev => {
     ev.preventDefault();
     const campo = $("#localProfileName");
     const nombre = String(campo?.value || "").trim().slice(0,24);
@@ -570,27 +597,39 @@
       campo?.focus();
       return;
     }
+    const boton = $("#localProfileForm button[type=submit]");
+    if (boton) boton.disabled = true;
     try {
+      await guardarNombrePerfilRemoto(nombre);
       localStorage.setItem(PROFILE_NAME_KEY,nombre);
       actualizarPerfilLocal();
       sonido("publicar");
-      avisar("¡Apodo guardado en este dispositivo!");
-    } catch (_) {
+      avisar("¡Apodo guardado y sincronizado con tu cuenta!");
+      await cargarRemoto();
+    } catch (error) {
+      console.error("No se pudo sincronizar el apodo:",error);
       sonido("error");
-      avisar("El navegador no permitió guardar el apodo. Revisá su configuración de almacenamiento.");
+      avisar("No se pudo sincronizar el apodo: " + (error?.message || "revisá tu conexión."));
+    } finally {
+      if (boton) boton.disabled = false;
     }
   });
 
-  $("#clearLocalProfileName")?.addEventListener("click", () => {
+  $("#clearLocalProfileName")?.addEventListener("click", async () => {
     try {
+      await conectar();
+      const cambio = await db.from("chat_profiles").update({display_name:null}).eq("user_id",usuario.id);
+      if (cambio.error) throw cambio.error;
       localStorage.removeItem(PROFILE_NAME_KEY);
       if ($("#localProfileName")) $("#localProfileName").value = "";
       actualizarPerfilLocal();
+      await cargarRemoto();
       sonido("click");
-      avisar("Listo: tus próximas publicaciones volverán a ser anónimas.");
-    } catch (_) {
+      avisar("Apodo quitado de tu perfil sincronizado.");
+    } catch (error) {
+      console.error("No se pudo quitar el apodo:",error);
       sonido("error");
-      avisar("No se pudo borrar el apodo guardado.");
+      avisar("No se pudo quitar el apodo: " + (error?.message || "revisá tu conexión."));
     }
   });
 
