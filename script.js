@@ -1441,7 +1441,6 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     etiqueta.className="school-tag";
     const nombreColegio=post.nombreColegio||e?.nombre||"";
     etiqueta.textContent=post.tipo==="grupo"&&nombreColegio?`🌎 Feed · 🏫 ${nombreColegio}`:"🌎 Publicación pública";
-    if (etiquetasAutor.childElementCount) autor.append(etiquetasAutor);
     identidad.append(autor,fecha,etiqueta);
     cabecera.append(avatar,identidad);
     articulo.append(cabecera);
