@@ -5,7 +5,6 @@
   const $ = s => document.querySelector(s);
   const STORAGE_KEY = "indiscretos_v2_data";
   const PROFILE_NAME_KEY = "indiscretos_local_profile_name";
-  const COLORES_PUBLICACION = new Set(["violeta","azul","verde","rosa","naranja"]);
   const imagenesPublicacionesCache = new Map();
   let observadorImagenes = null;
   const SUPABASE_URL = "https://akrwawkfazuopkxxitzs.supabase.co";
@@ -363,7 +362,6 @@
           foto:fotoPrecargada||"",fotos:fotosCargadas,
           fotosCargadas:Array.isArray(imagenCache)||Boolean(fotoPrecargada),
           tieneFoto,
-          colorPublicacion:COLORES_PUBLICACION.has(contenido.colorPublicacion)?contenido.colorPublicacion:"violeta",
           nombreVisible:typeof contenido.nombreVisible==="string"?contenido.nombreVisible.trim().slice(0,24):"",
           likes:likesPost.length,liked:likesPost.some(l=>l.user_id===usuario.id),
           comentarios:(comentariosPorPost.get(id)||[]).map(c=>{
@@ -391,16 +389,15 @@
     }
   }
 
-  async function publicarRemoto({titulo,texto,fotos=[],colorPublicacion="violeta",grupoId=null}) {
+  async function publicarRemoto({titulo,texto,fotos=[],grupoId=null}) {
     await conectar();
     if (!usuario?.id) throw new Error("No hay una sesión activa para publicar. Recargá Indiscretos e intentá de nuevo.");
-    const color=COLORES_PUBLICACION.has(colorPublicacion)?colorPublicacion:"violeta";
     const listaFotos=Array.isArray(fotos)?fotos.filter(foto=>typeof foto==="string"&&foto.length):[];
     const imagenesGuardadas=listaFotos.length===1?listaFotos[0]:(listaFotos.length?JSON.stringify(listaFotos):null);
     const estadoLogros=estadosLogros();
     const colegio=escuelaPorId(grupoId);
     const contenido=JSON.stringify({
-      texto,poderTrueno:Boolean(estadoLogros.trueno),colorPublicacion:color,
+      texto,poderTrueno:Boolean(estadoLogros.trueno),
       nombreVisible:nombrePerfilLocal(),nombreColegio:colegio?.nombre||"",
       direccionColegio:colegio?.direccion||""
     });
@@ -423,7 +420,7 @@
       titulo:fila.title||titulo||"",texto,
       poderTrueno:Boolean(estadoLogros.trueno),
       foto:"",fotos:listaFotos,fotosCargadas:true,tieneFoto:listaFotos.length>0,
-      colorPublicacion:color,nombreVisible:nombrePerfilLocal(),
+      nombreVisible:nombrePerfilLocal(),
       likes:0,liked:false,comentarios:[],
       creado:fila.created_at||new Date().toISOString()
     };
@@ -1172,16 +1169,13 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
       sonido("error"); avisar("Escribí algo o agregá una foto."); return;
     }
 
-    const colorPublicacion=document.querySelector('input[name="postColor"]:checked')?.value||"violeta";
     $("#publishBtn").disabled=true;
     try {
-      const sincronizado=await publicarRemoto({titulo,texto,fotos:fotosSeleccionadas.map(foto=>foto.src),colorPublicacion,grupoId:datos.grupoId});
+      const sincronizado=await publicarRemoto({titulo,texto,fotos:fotosSeleccionadas.map(foto=>foto.src),grupoId:datos.grupoId});
       if (tituloInput) tituloInput.value="";
       $("#postText").value="";
       $("#charCount").textContent="0/1000";
       limpiarFotosSeleccionadas();
-      const colorInicial=document.querySelector('input[name="postColor"][value="violeta"]');
-      if(colorInicial)colorInicial.checked=true;
       sonido("publicar");
       avisar(sincronizado?"¡Publicación compartida con todos! 💬":"¡La publicación se guardó! El muro no pudo actualizarse del todo; se actualizará al recuperar la conexión.");
     } catch (error) {
@@ -1413,8 +1407,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     const e=escuelaPorId(post.grupoId);
     const articulo=document.createElement("article");
     const autorTieneTrueno=Boolean(post.autorId && datos.posts.some(p=>p.autorId===post.autorId && p.poderTrueno));
-    const colorPublicacion=COLORES_PUBLICACION.has(post.colorPublicacion)?post.colorPublicacion:"violeta";
-    articulo.className="post-card post-color-"+colorPublicacion+(autorTieneTrueno?" thunder-post":"");
+    articulo.className="post-card"+(autorTieneTrueno?" thunder-post":"");
     if (autorTieneTrueno) articulo.setAttribute("data-power","PODER DEL TRUENO");
     const cabecera=document.createElement("div");
     cabecera.className="post-header";
@@ -1428,7 +1421,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     if(nombreVisible){
       autor.append("Publicado por ");
       const placaNombre=document.createElement("span");
-      placaNombre.className="post-author-name post-author-name-"+colorPublicacion;
+      placaNombre.className="post-author-name";
       placaNombre.textContent=nombreVisible;
       autor.append(placaNombre);
     }else{
@@ -1595,11 +1588,6 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
       <p>El mensaje aparece en el muro de tu colegio y también en el Feed general.</p>
       <input class="post-title-input" name="titulo" maxlength="90" placeholder="Título del mensaje" required>
       <textarea name="texto" maxlength="1000" placeholder="¿Qué querés contarle a tu grupo?" rows="3" required></textarea>
-      <label class="group-color-label">🎨 Color de la publicación
-        <select name="colorPublicacion" class="group-post-color">
-          <option value="violeta">Violeta</option><option value="azul">Azul</option><option value="verde">Verde</option><option value="rosa">Rosa</option><option value="naranja">Naranja</option>
-        </select>
-      </label>
       <button class="primary-btn" type="submit">Publicar en mi grupo</button>`;
 
     form.addEventListener("submit",async ev=>{
@@ -1612,7 +1600,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
       const b=form.querySelector("button");
       b.disabled=true;
       try {
-        const sincronizado=await publicarRemoto({titulo,texto,grupoId:e.id,colorPublicacion:form.elements.colorPublicacion.value});
+        const sincronizado=await publicarRemoto({titulo,texto,grupoId:e.id});
         sonido("publicar");
         avisar(sincronizado?"¡Mensaje publicado en tu grupo y en el Feed! 🔒":"¡El mensaje se guardó! El muro se actualizará al recuperar la conexión.");
       } catch (error) {
@@ -2645,9 +2633,9 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
       setInterval(()=>{
         // Evita peticiones y repintados si la pestaña no se ve o alguien está escribiendo.
         if (document.hidden) return;
-        const camposEditables = [...document.querySelectorAll(".comment-form textarea, #postText, #postTitle, .group-composer textarea, .group-composer input, .group-composer select")];
+        const camposEditables = [...document.querySelectorAll(".comment-form textarea, #postText, #postTitle, .group-composer textarea, .group-composer input")];
         const editando = camposEditables.some(campo =>
-          campo === document.activeElement || (campo.value.length > 0 && !(campo.matches(".group-composer select") && campo.value === "violeta"))
+          campo === document.activeElement || campo.value.length > 0
         );
         if (!editando) cargarRemoto(false);
       },60000);
