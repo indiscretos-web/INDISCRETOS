@@ -282,8 +282,11 @@
             .in("post_id",ids).order("created_at",{ascending:true}),
           db.from("posts").select("id").in("id",ids).not("image_url","is",null)
         ]);
-        if (lr.error) throw lr.error;
-        likes = lr.data || [];
+        if (lr.error) {
+          console.warn("No se pudieron cargar los likes; las publicaciones seguirán visibles.",lr.error);
+        } else {
+          likes = lr.data || [];
+        }
         if (fr.error) {
           console.warn("No se pudo consultar la lista de imágenes; se usará una carga alternativa.",fr.error);
           const respaldoFotos=await db.from("posts").select("id,image_url").in("id",ids);
@@ -380,29 +383,60 @@
       idsPublicacionesConocidas = idsActuales;
 
       dibujarTodo();
+      return true;
     } catch (error) {
       console.error("Supabase:",error);
-      if (mostrarError) avisar("No se pudo conectar. Revisá la configuración de Supabase.");
+      if (mostrarError) avisar("No se pudo actualizar el muro. Revisá tu conexión e intentá de nuevo.");
+      return false;
     }
   }
 
   async function publicarRemoto({titulo,texto,fotos=[],colorPublicacion="violeta",grupoId=null}) {
     await conectar();
+    if (!usuario?.id) throw new Error("No hay una sesión activa para publicar. Recargá Indiscretos e intentá de nuevo.");
     const color=COLORES_PUBLICACION.has(colorPublicacion)?colorPublicacion:"violeta";
     const listaFotos=Array.isArray(fotos)?fotos.filter(foto=>typeof foto==="string"&&foto.length):[];
     const imagenesGuardadas=listaFotos.length===1?listaFotos[0]:(listaFotos.length?JSON.stringify(listaFotos):null);
     const estadoLogros=estadosLogros();
     const colegio=escuelaPorId(grupoId);
+    const contenido=JSON.stringify({
+      texto,poderTrueno:Boolean(estadoLogros.trueno),colorPublicacion:color,
+      nombreVisible:nombrePerfilLocal(),nombreColegio:colegio?.nombre||"",
+      direccionColegio:colegio?.direccion||""
+    });
     const r = await db.from("posts").insert({
       user_id:usuario.id,
       author_name:"Anónimo",
       title:titulo,
-      content:JSON.stringify({texto,poderTrueno:Boolean(estadoLogros.trueno),colorPublicacion:color,nombreVisible:nombrePerfilLocal(),nombreColegio:colegio?.nombre||"",direccionColegio:colegio?.direccion||""}),
+      content:contenido,
       image_url:imagenesGuardadas,
       school_id:grupoId || null
-    });
+    }).select("id,user_id,title,content,school_id,created_at").single();
     if (r.error) throw r.error;
-    await cargarRemoto();
+    if (!r.data?.id) throw new Error("Supabase no confirmó la publicación. No se limpió el formulario para que puedas reintentar.");
+
+    const fila=r.data;
+    const publicacionLocal={
+      id:fila.id,autorId:fila.user_id||usuario.id,autorAlias:null,
+      grupoId:fila.school_id||null,tipo:fila.school_id?"grupo":"publico",
+      nombreColegio:colegio?.nombre||"",
+      titulo:fila.title||titulo||"",texto,
+      poderTrueno:Boolean(estadoLogros.trueno),
+      foto:"",fotos:listaFotos,fotosCargadas:true,tieneFoto:listaFotos.length>0,
+      colorPublicacion:color,nombreVisible:nombrePerfilLocal(),
+      likes:0,liked:false,comentarios:[],
+      creado:fila.created_at||new Date().toISOString()
+    };
+    if(!datos.posts.some(p=>String(p.id)===String(fila.id))) datos.posts.unshift(publicacionLocal);
+    dibujarTodo();
+
+    const sincronizado=await cargarRemoto();
+    const sigueVisible=datos.posts.some(p=>String(p.id)===String(fila.id));
+    if(!sigueVisible){
+      datos.posts.unshift(publicacionLocal);
+      dibujarTodo();
+    }
+    return sincronizado&&sigueVisible;
   }
 
   async function agregarComentario(postId, texto, parentCommentId = null) {
@@ -1141,7 +1175,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     const colorPublicacion=document.querySelector('input[name="postColor"]:checked')?.value||"violeta";
     $("#publishBtn").disabled=true;
     try {
-      await publicarRemoto({titulo,texto,fotos:fotosSeleccionadas.map(foto=>foto.src),colorPublicacion,grupoId:datos.grupoId});
+      const sincronizado=await publicarRemoto({titulo,texto,fotos:fotosSeleccionadas.map(foto=>foto.src),colorPublicacion,grupoId:datos.grupoId});
       if (tituloInput) tituloInput.value="";
       $("#postText").value="";
       $("#charCount").textContent="0/1000";
@@ -1149,7 +1183,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
       const colorInicial=document.querySelector('input[name="postColor"][value="violeta"]');
       if(colorInicial)colorInicial.checked=true;
       sonido("publicar");
-      avisar("¡Publicación compartida con todos! 💬");
+      avisar(sincronizado?"¡Publicación compartida con todos! 💬":"¡La publicación se guardó! El muro no pudo actualizarse del todo; se actualizará al recuperar la conexión.");
     } catch (error) {
       console.error("Error al publicar:",error);
       sonido("error");
@@ -1579,13 +1613,14 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
       const b=form.querySelector("button");
       b.disabled=true;
       try {
-        await publicarRemoto({titulo,texto,grupoId:e.id,colorPublicacion:form.elements.colorPublicacion.value});
+        const sincronizado=await publicarRemoto({titulo,texto,grupoId:e.id,colorPublicacion:form.elements.colorPublicacion.value});
         sonido("publicar");
-        avisar("¡Mensaje publicado en tu grupo y en el Feed! 🔒");
+        avisar(sincronizado?"¡Mensaje publicado en tu grupo y en el Feed! 🔒":"¡El mensaje se guardó! El muro se actualizará al recuperar la conexión.");
       } catch (error) {
-        console.error(error);
+        console.error("Error al publicar en el grupo:",error);
         sonido("error");
-        avisar("No se pudo publicar. Revisá la conexión con Supabase.");
+        const detalle=[error?.code,error?.message,error?.details,error?.hint].filter(Boolean).join(" — ");
+        avisar(detalle?"No se pudo publicar: "+detalle.slice(0,150):"No se pudo publicar. Revisá la conexión con Supabase.");
       } finally {
         b.disabled=false;
       }
