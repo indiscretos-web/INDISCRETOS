@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://akrwawkfazuopkxxitzs.supabase.co" crossorigin>
   <link rel="dns-prefetch" href="//cdn.jsdelivr.net">
   <title>Indiscretos</title>
-  <link rel="stylesheet" href="style.css?v=20261204-21">
+  <link rel="stylesheet" href="style.css?v=20261204-22">
 </head>
 <body>
   <!-- Pantalla de entrada automática. La imagen la vas a poner vos en img/ -->
@@ -31,6 +31,7 @@
         <button class="nav-leave-btn" id="navLeaveGroupBtn" type="button">Salir del colegio</button>
       </div>
       <button class="nav-btn" data-view="mi-usuario">👤 Mi usuario</button>
+      <button class="nav-btn notification-nav-btn" data-view="notificaciones">🔔 Notificaciones <span id="notificationBadge" class="notification-badge hidden">0</span></button>
     </nav>
 
     <main class="main-content">
@@ -130,6 +131,10 @@
           <form id="localProfileForm" class="local-profile-form">
             <label for="localProfileName">Apodo para este celular o computadora</label>
             <input id="localProfileName" type="text" maxlength="24" autocomplete="nickname" placeholder="Por ejemplo: Chispa">
+            <label for="localProfilePhoto">Foto de perfil (opcional)</label>
+            <input id="localProfilePhoto" type="file" accept="image/jpeg,image/png,image/webp">
+            <p class="tiny-note">La foto se guarda en este dispositivo y aparecerá junto a tus próximas publicaciones. No uses imágenes que revelen datos personales.</p>
+            <button class="secondary-btn" id="clearLocalProfilePhoto" type="button">Quitar foto de perfil</button>
             <p class="tiny-note">La preferencia se guarda solo en este navegador. El apodo se mostrará públicamente en las nuevas publicaciones que hagas desde acá. Usá un apodo, no tu nombre real.</p>
             <div class="local-profile-actions">
               <button class="primary-btn" type="submit">Guardar apodo</button>
@@ -138,6 +143,11 @@
           </form>
         </section>
         <div class="notice local-profile-notice">🔒 El apodo no se sincroniza como una cuenta ni identifica tu perfil en otros dispositivos. Al publicar, queda guardado dentro de esa publicación para que los demás puedan verlo. Las publicaciones anteriores no cambian.</div>
+      </section>
+
+      <section class="view hidden" id="view-notificaciones">
+        <div class="page-heading"><span class="eyebrow">TU ACTIVIDAD</span><h2>🔔 Notificaciones</h2><p>Enterate cuando alguien interactúa con tus publicaciones o comentarios.</p><button class="secondary-btn" id="markNotificationsRead" type="button">Marcar todas como leídas</button></div>
+        <div class="notifications-list" id="notificationsList"><p class="tiny-note">Cargando notificaciones…</p></div>
       </section>
 
       <footer class="footer-note">
@@ -149,6 +159,6 @@
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script src="script.js?v=20261204-3"></script>
+  <script src="script.js?v=20261204-22"></script>
 </body>
 </html>
