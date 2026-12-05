@@ -345,7 +345,7 @@ button:disabled { opacity: .45; cursor: not-allowed; }
 }
 
 .post-author { font-size: 13px; font-weight: 900; }
-.post-meta { color: var(--muted); font-size: 11px; }
+.post-meta { color: var(--muted); font-size: 11px; margin-top: 3px; letter-spacing: .1px; }
 
 .school-tag {
   display: inline-block;
