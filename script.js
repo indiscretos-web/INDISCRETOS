@@ -5,6 +5,13 @@
   const $ = s => document.querySelector(s);
   const STORAGE_KEY = "indiscretos_v2_data";
   const PROFILE_NAME_KEY = "indiscretos_local_profile_name";
+  const PROFILE_PHOTO_KEY = "indiscretos_local_profile_photo";
+  const POSTS_PER_BATCH = 12;
+  let feedVisibleCount = POSTS_PER_BATCH;
+  let feedObserver = null;
+  let notificationRefreshTimer = null;
+  let notificationItems = [];
+  let publicandoEnCurso = false;
   const imagenesPublicacionesCache = new Map();
   let observadorImagenes = null;
   const SUPABASE_URL = "https://akrwawkfazuopkxxitzs.supabase.co";
@@ -363,6 +370,7 @@
           fotosCargadas:Array.isArray(imagenCache)||Boolean(fotoPrecargada),
           tieneFoto,
           nombreVisible:typeof contenido.nombreVisible==="string"?contenido.nombreVisible.trim().slice(0,24):"",
+          fotoPerfil:typeof contenido.fotoPerfil==="string"?contenido.fotoPerfil:"",
           likes:likesPost.length,liked:likesPost.some(l=>l.user_id===usuario.id),
           comentarios:(comentariosPorPost.get(id)||[]).map(c=>{
             const likesComentario=likesPorComentario.get(String(c.id))||[];
@@ -394,11 +402,15 @@
     if (!usuario?.id) throw new Error("No hay una sesión activa para publicar. Recargá Indiscretos e intentá de nuevo.");
     const listaFotos=Array.isArray(fotos)?fotos.filter(foto=>typeof foto==="string"&&foto.length):[];
     const imagenesGuardadas=listaFotos.length===1?listaFotos[0]:(listaFotos.length?JSON.stringify(listaFotos):null);
+    const recientes=await db.from("posts").select("title,content,image_url,created_at").eq("user_id",usuario.id).gte("created_at",new Date(Date.now()-2*60*1000).toISOString()).order("created_at",{ascending:false}).limit(30);
+    if(recientes.error)throw recientes.error;
+    const duplicada=(recientes.data||[]).some(p=>{let v={};try{v=JSON.parse(p.content||"{}");}catch(_){v={texto:p.content||""};}return normalizar(v.texto??"")===normalizar(texto)&&normalizar(p.title||"")===normalizar(titulo)&&(p.image_url||null)===imagenesGuardadas;});
+    if(duplicada)throw new Error("DUPLICATE_POST");
     const estadoLogros=estadosLogros();
     const colegio=escuelaPorId(grupoId);
     const contenido=JSON.stringify({
       texto,poderTrueno:Boolean(estadoLogros.trueno),
-      nombreVisible:nombrePerfilLocal(),nombreColegio:colegio?.nombre||"",
+      nombreVisible:nombrePerfilLocal(),fotoPerfil:fotoPerfilLocal(),nombreColegio:colegio?.nombre||"",
       direccionColegio:colegio?.direccion||""
     });
     const r = await db.from("posts").insert({
@@ -511,6 +523,23 @@
     await cargarRemoto();
   }
 
+  async function cargarNotificaciones(mostrarAviso=false) {
+    if(!usuario?.id||!db)return;
+    try{
+      const r=await db.from("notifications").select("id,actor_id,type,post_id,comment_id,created_at,read_at").eq("recipient_id",usuario.id).order("created_at",{ascending:false}).limit(60);
+      if(r.error)throw r.error;notificationItems=r.data||[];
+      const actores=[...new Set(notificationItems.map(n=>n.actor_id).filter(Boolean))],alias=Object.create(null);
+      if(actores.length){const a=await db.from("chat_profiles").select("user_id,alias").in("user_id",actores);if(!a.error)(a.data||[]).forEach(x=>alias[x.user_id]=x.alias);}
+      const noLeidas=notificationItems.filter(n=>!n.read_at).length,badge=$("#notificationBadge");if(badge){badge.textContent=noLeidas>99?"99+":String(noLeidas);badge.classList.toggle("hidden",noLeidas===0);}
+      const lista=$("#notificationsList");if(lista&&!$("#view-notificaciones")?.classList.contains("hidden")){lista.replaceChildren();if(!notificationItems.length){lista.innerHTML='<div class="empty-state">🔔 Todavía no tenés notificaciones.</div>';return;}
+        notificationItems.forEach(n=>{const item=document.createElement("button");item.type="button";item.className="notification-item"+(n.read_at?"":" unread");const actor=alias[n.actor_id]?"@"+alias[n.actor_id]:"Alguien";const mensajes={like:actor+" le dio like a tu publicación.",comment:actor+" comentó tu publicación.",reply:actor+" respondió tu comentario.",comment_like:actor+" le dio like a tu comentario."};const texto=document.createElement("span");texto.className="notification-text";texto.textContent=mensajes[n.type]||"Tenés una nueva interacción.";const fecha=document.createElement("small");fecha.textContent=fechaBonita(n.created_at);item.append(texto,fecha);item.addEventListener("click",async()=>{try{if(!n.read_at){const u=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("id",n.id).eq("recipient_id",usuario.id);if(u.error)throw u.error;n.read_at=new Date().toISOString();}}catch(e){console.warn(e);}cambiarVista("inicio");const idx=datos.posts.findIndex(p=>String(p.id)===String(n.post_id));if(idx>=0){feedVisibleCount=Math.max(feedVisibleCount,idx+1);dibujarFeed();requestAnimationFrame(()=>document.querySelector('[data-post-id="'+String(n.post_id)+'"]')?.scrollIntoView({behavior:"smooth",block:"center"}));}cargarNotificaciones();});lista.append(item);});}
+    }catch(error){console.warn("No se pudieron cargar las notificaciones:",error);if(mostrarAviso)avisar("No se pudieron cargar las notificaciones.");}
+  }
+  $("#markNotificationsRead")?.addEventListener("click",async()=>{if(!usuario?.id)return;try{const r=await db.from("notifications").update({read_at:new Date().toISOString()}).eq("recipient_id",usuario.id).is("read_at",null);if(r.error)throw r.error;await cargarNotificaciones();avisar("Notificaciones marcadas como leídas.");}catch(e){console.error(e);avisar("No se pudieron marcar como leídas.");}});
+  function iniciarNotificaciones(){if(notificationRefreshTimer)clearInterval(notificationRefreshTimer);cargarNotificaciones();notificationRefreshTimer=setInterval(()=>{if(!document.hidden)cargarNotificaciones();},30000);window.addEventListener("focus",()=>cargarNotificaciones());document.addEventListener("visibilitychange",()=>{if(!document.hidden)cargarNotificaciones();});}
+
+  function fotoPerfilLocal(){try{return String(localStorage.getItem(PROFILE_PHOTO_KEY)||"");}catch(_){return "";}}
+
   function nombrePerfilLocal() {
     try {
       return String(localStorage.getItem(PROFILE_NAME_KEY) || "").trim().slice(0,24);
@@ -525,7 +554,7 @@
     const saludo = $("#localProfileGreeting");
     const estado = $("#localProfileStatus");
     const campo = $("#localProfileName");
-    if (avatar) avatar.textContent = nombre ? nombre.charAt(0).toLocaleUpperCase("es-AR") : "🎭";
+    if (avatar) {const foto=fotoPerfilLocal();if(foto){avatar.textContent="";const img=document.createElement("img");img.src=foto;img.alt="Tu foto de perfil";avatar.append(img);}else avatar.textContent=nombre?nombre.charAt(0).toLocaleUpperCase("es-AR"):"🎭";}
     if (saludo) saludo.textContent = nombre ? "¡Hola, " + nombre + "!" : "Tu perfil local";
     if (estado) estado.textContent = nombre ? "Tu apodo está guardado en este dispositivo." : "Todavía no elegiste un apodo.";
     if (campo && campo.value !== nombre) campo.value = nombre;
@@ -564,6 +593,9 @@
       avisar("No se pudo borrar el apodo guardado.");
     }
   });
+
+  $("#localProfilePhoto")?.addEventListener("change",async ev=>{const archivo=ev.target.files?.[0];if(!archivo)return;if(!/^image\/(jpeg|png|webp)$/.test(archivo.type)){avisar("Elegí una imagen JPG, PNG o WebP.");ev.target.value="";return;}if(archivo.size>8*1024*1024){avisar("La foto debe pesar menos de 8 MB.");ev.target.value="";return;}try{const foto=await comprimirImagen(archivo);if(foto.src.length>180000){avisar("No se pudo reducir la foto lo suficiente. Elegí otra imagen.");return;}localStorage.setItem(PROFILE_PHOTO_KEY,foto.src);actualizarPerfilLocal();avisar("¡Foto de perfil guardada en este dispositivo!");sonido("foto");}catch(e){console.error(e);avisar("No se pudo guardar la foto.");}finally{ev.target.value="";}});
+  $("#clearLocalProfilePhoto")?.addEventListener("click",()=>{try{localStorage.removeItem(PROFILE_PHOTO_KEY);actualizarPerfilLocal();avisar("Foto de perfil quitada. Las publicaciones anteriores no cambian.");}catch(_){avisar("No se pudo quitar la foto.");}});
 
   function crearMapa(e) {
     const a=document.createElement("a");
@@ -611,6 +643,7 @@
     if (vista==="mensajes") {
       iniciarMensajesPrivados().then(() => refrescarBandejaCompleta());
     }
+    if(vista==="notificaciones")cargarNotificaciones(true);
   }
 
   document.querySelectorAll("[data-view]").forEach(b=>{
@@ -1165,10 +1198,12 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     const tituloInput=$("#postTitle");
     const titulo=tituloInput?.value?.trim() || "";
     const texto=$("#postText").value.trim();
+    if(publicandoEnCurso)return;
     if (!texto&&!fotosSeleccionadas.length) {
       sonido("error"); avisar("Escribí algo o agregá una foto."); return;
     }
 
+    publicandoEnCurso=true;
     $("#publishBtn").disabled=true;
     try {
       const sincronizado=await publicarRemoto({titulo,texto,fotos:fotosSeleccionadas.map(foto=>foto.src),grupoId:datos.grupoId});
@@ -1181,9 +1216,11 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     } catch (error) {
       console.error("Error al publicar:",error);
       sonido("error");
+      if(error?.message==="DUPLICATE_POST"){avisar("Ya publicaste exactamente lo mismo hace un momento. No se volvió a enviar.");return;}
       const detalle=[error?.code,error?.message,error?.details,error?.hint].filter(Boolean).join(" — ");
       avisar(detalle ? "No se pudo publicar: "+detalle.slice(0,150) : "No se pudo publicar. Revisá tu conexión e intentá de nuevo.");
     } finally {
+      publicandoEnCurso=false;
       $("#publishBtn").disabled=false;
     }
   });
@@ -1406,6 +1443,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
   function crearPost(post) {
     const e=escuelaPorId(post.grupoId);
     const articulo=document.createElement("article");
+    articulo.dataset.postId=String(post.id);
     const autorTieneTrueno=Boolean(post.autorId && datos.posts.some(p=>p.autorId===post.autorId && p.poderTrueno));
     articulo.className="post-card"+(autorTieneTrueno?" thunder-post":"");
     if (autorTieneTrueno) articulo.setAttribute("data-power","PODER DEL TRUENO");
@@ -1413,7 +1451,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
     cabecera.className="post-header";
     const avatar=document.createElement("div");
     avatar.className="anonymous-avatar";
-    avatar.textContent="🎭";
+    if(post.fotoPerfil){const foto=document.createElement("img");foto.src=post.fotoPerfil;foto.alt="Foto de perfil";foto.loading="lazy";avatar.replaceChildren(foto);}else avatar.textContent="🎭";
     const identidad=document.createElement("div");
     const autor=document.createElement("div");
     autor.className="post-author";
@@ -1548,12 +1586,16 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
   function dibujarFeed() {
     const feed=$("#feed");
     if (!feed) return;
+    if(feedObserver){feedObserver.disconnect();feedObserver=null;}
     feed.replaceChildren();
-    if (!datos.posts.length) {
-      feed.innerHTML='<div class="empty-state"><div class="empty-emoji">💬</div><strong>El muro está tranquilo...</strong><p>¡Podés empezar la conversación!</p></div>';
-      return;
+    if (!datos.posts.length) {feed.innerHTML='<div class="empty-state"><div class="empty-emoji">💬</div><strong>El muro está tranquilo...</strong><p>¡Podés empezar la conversación!</p></div>';return;}
+    const cantidad=Math.min(feedVisibleCount,datos.posts.length);
+    datos.posts.slice(0,cantidad).forEach(p=>feed.append(crearPost(p)));
+    if(cantidad<datos.posts.length){
+      const sentinel=document.createElement("div");sentinel.className="feed-load-sentinel";sentinel.textContent="Cargando más publicaciones…";feed.append(sentinel);
+      const cargarMas=()=>{if(!sentinel.isConnected)return;const inicio=feed.querySelectorAll(".post-card").length;const siguiente=datos.posts.slice(inicio,inicio+POSTS_PER_BATCH);siguiente.forEach(p=>feed.insertBefore(crearPost(p),sentinel));feedVisibleCount=Math.min(datos.posts.length,inicio+siguiente.length);if(inicio+siguiente.length>=datos.posts.length){sentinel.remove();if(feedObserver)feedObserver.disconnect();}else sentinel.textContent="Deslizá para ver más publicaciones";};
+      if("IntersectionObserver" in window){feedObserver=new IntersectionObserver(entries=>{if(entries.some(e=>e.isIntersecting))cargarMas();},{rootMargin:"500px 0px"});feedObserver.observe(sentinel);}else{const boton=document.createElement("button");boton.type="button";boton.className="secondary-btn";boton.textContent="Ver más publicaciones";boton.addEventListener("click",cargarMas);sentinel.append(boton);}
     }
-    datos.posts.forEach(p=>feed.append(crearPost(p)));
   }
 
   function dibujarGrupo() {
@@ -1606,6 +1648,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
       } catch (error) {
         console.error("Error al publicar en el grupo:",error);
         sonido("error");
+        if(error?.message==="DUPLICATE_POST"){avisar("Ya publicaste exactamente lo mismo hace un momento. No se volvió a enviar.");return;}
         const detalle=[error?.code,error?.message,error?.details,error?.hint].filter(Boolean).join(" — ");
         avisar(detalle?"No se pudo publicar: "+detalle.slice(0,150):"No se pudo publicar. Revisá la conexión con Supabase.");
       } finally {
@@ -2627,6 +2670,7 @@ if ($("#postForm") && $("#postText") && !$("#postTitle")) {
       await conectar();
       await cargarRemoto(true);
       await iniciarMensajesPrivados();
+      iniciarNotificaciones();
       escucharPublicacionesTrueno();
       // No redibujar el muro mientras alguien está escribiendo un comentario o respuesta:
       // el refresco reemplaza el DOM y podría borrar el borrador.
